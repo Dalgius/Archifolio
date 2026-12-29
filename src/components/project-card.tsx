@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Edit, Eye, EyeOff, MoreVertical, Trash2 } from "lucide-react";
+import { Eye, EyeOff, MoreVertical, Trash2 } from "lucide-react";
 import type { Project } from "@/types";
 import { format, parseISO } from 'date-fns';
 import {
@@ -32,7 +32,7 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility, pri
   const amountFormatted = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(project.amount);
 
   return (
-    <Card className="overflow-hidden transition-all duration-300 ease-in-out h-full flex flex-col group">
+    <Card className="relative overflow-hidden hover:shadow-md focus-within:ring-2 focus-within:ring-ring transition-all duration-300 ease-in-out h-full flex flex-col group">
       <div className="relative h-32">
         <ProjectImage
           project={project}
@@ -46,18 +46,16 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility, pri
             Privato
           </Badge>
         )}
-        <div className="absolute top-2 right-2">
+        {/* Above the title button, which covers the whole card. */}
+        <div className="absolute top-2 right-2 z-10">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="h-8 w-8 bg-black/50 hover:bg-black/75 text-white">
                 <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">Altre azioni per {project.name}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => onEdit?.(project)}>
-                <Edit className="mr-2 h-4 w-4" />
-                <span>Modifica</span>
-              </DropdownMenuItem>
               {onToggleVisibility && (
                 <DropdownMenuItem onClick={() => onToggleVisibility(project)}>
                   {project.isPublic ? <EyeOff className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
@@ -73,13 +71,25 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility, pri
         </div>
       </div>
       <CardContent className="p-3 flex-grow flex flex-col">
-          <h3 className="text-xs font-bold uppercase leading-tight mb-1 truncate">{project.name}</h3>
+          <h3 className="text-xs font-bold leading-tight mb-1">
+            <button
+              type="button"
+              onClick={() => onEdit?.(project)}
+              aria-label={`Modifica ${project.name}`}
+              title={project.name}
+              className="block w-full truncate text-left uppercase focus-visible:outline-none after:absolute after:inset-0"
+            >
+              {/* The ::after covers the card: a click anywhere opens the project. */}
+              {project.name}
+            </button>
+          </h3>
           <p className="text-sm font-semibold text-muted-foreground mb-2">{project.location}</p>
           <div className="space-y-1 text-xs text-muted-foreground/80 flex-grow mt-auto">
               <p><strong className="font-medium text-muted-foreground">Committente:</strong> {project.client}</p>
               <p><strong className="font-medium text-muted-foreground">Inizio:</strong> {startDateFormatted}</p>
               <p><strong className="font-medium text-muted-foreground">Importo:</strong> {amountFormatted}</p>
               <p><strong className="font-medium text-muted-foreground">Prestazione:</strong> {project.service}</p>
+              <p><strong className="font-medium text-muted-foreground">Categorie:</strong> {project.category || "–"}</p>
           </div>
       </CardContent>
     </Card>
