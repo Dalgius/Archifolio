@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Project, ProjectStatus } from "@/types";
-import { generatePortfolioPDF, type PdfLayout } from "@/lib/pdf-generator";
+import type { PdfLayout } from "@/lib/pdf-generator";
 import { fetchProjectImageData } from "@/lib/project-images";
 import {
   PROJECT_SORT_LABELS, PROJECT_STATUSES, matchesSearch, projectYear, sortProjects, type ProjectSort,
@@ -160,6 +160,8 @@ export function PdfExportDialog({ projects }: PdfExportDialogProps) {
     setIsGenerating(true);
     toast({ title: "Generazione PDF in corso...", description: "Potrebbe richiedere qualche momento." });
     try {
+      // jsPDF is large: loaded only when a PDF is actually generated.
+      const { generatePortfolioPDF } = await import("@/lib/pdf-generator");
       await generatePortfolioPDF(projectsToExport, settings.layout, {
         title: settings.title,
         includeHeader: settings.includeHeader,

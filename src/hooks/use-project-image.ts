@@ -1,11 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { fetchProjectImageData } from '@/lib/project-images';
+import { fetchProjectImageData, fetchProjectThumbnail } from '@/lib/project-images';
 
-// Loads a project's image data URL straight from Firestore. Used in the admin
-// for private projects, whose images the public /images route can't serve.
-export function useProjectImageData(projectId: string | null, imageVersion: number | null) {
+// Admin hook: loads a project's image (or its thumbnail) as a data URL straight from Firestore.
+export function useProjectImageData(projectId: string | null, imageVersion: number | null, thumbnail = false) {
   const [data, setData] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -13,11 +12,11 @@ export function useProjectImageData(projectId: string | null, imageVersion: numb
     if (!projectId || !imageVersion) return;
 
     let cancelled = false;
-    fetchProjectImageData(projectId)
+    (thumbnail ? fetchProjectThumbnail(projectId, imageVersion) : fetchProjectImageData(projectId))
       .then((result) => { if (!cancelled) setData(result); })
       .catch((error) => console.error(`Error loading image for project ${projectId}:`, error));
     return () => { cancelled = true; };
-  }, [projectId, imageVersion]);
+  }, [projectId, imageVersion, thumbnail]);
 
   return data;
 }

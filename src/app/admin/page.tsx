@@ -30,10 +30,10 @@ import type { Project, ProjectFields, ProjectStatus } from "@/types";
 import { useProjects } from "@/hooks/use-projects";
 import { useToast } from "@/hooks/use-toast";
 import { ProjectCard } from "@/components/project-card";
-import { ProjectForm } from "@/components/project-form";
+import { ProjectForm } from "@/components/project-form-lazy";
 import { PdfExportDialog } from "@/components/pdf-export-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { seedProjects } from "@/lib/seed";
+import { refreshPublicSite } from "@/lib/refresh-public-site";
 import {
   PROJECT_SORT_LABELS, PROJECT_STATUSES, matchesSearch, sortProjects, type ProjectSort,
 } from "@/lib/project-filters";
@@ -97,7 +97,9 @@ export default function AdminPage() {
   const handleSeed = async () => {
     setIsSeeding(true);
     try {
+      const { seedProjects } = await import("@/lib/seed");
       await seedProjects();
+      refreshPublicSite();
       toast({ title: "Progetti di esempio caricati." });
     } catch {
       toast({ variant: "destructive", title: "Errore", description: "Impossibile caricare i progetti di esempio." });

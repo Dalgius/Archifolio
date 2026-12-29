@@ -7,20 +7,20 @@ import { ProjectImage } from '@/components/project-image';
 import { getPublicProject, getPublicProjects } from '@/lib/public-data';
 import { formatAmount, formatPeriod, projectNumber } from '@/lib/project-format';
 import { cn } from '@/lib/utils';
-import { projectImageUrl } from '@/lib/project-images';
+import { projectImageUrl } from '@/lib/project-image-url';
 import { SITE_NAME } from '@/lib/site';
 import type { Project } from '@/types';
 
-// Regenerated at most every 60 seconds: admin changes show up within a minute.
-export const revalidate = 60;
+// Admin changes refresh the page right away (/api/revalidate); this is the fallback, in seconds.
+export const revalidate = 600;
 
 interface ProjectPageProps {
   params: Promise<{ id: string }>;
 }
 
-// No pages at build time: each project page is generated on its first visit, then cached.
+// Public projects are generated at build time; later ones on their first visit, then cached.
 export async function generateStaticParams() {
-  return [];
+  return (await getPublicProjects()).map(({ id }) => ({ id }));
 }
 
 const describe = (project: Project) =>
