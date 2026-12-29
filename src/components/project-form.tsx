@@ -12,6 +12,9 @@ import imageCompression from "browser-image-compression";
 
 import { cn } from "@/lib/utils";
 import type { Project, ProjectFields } from "@/types";
+import { parseAmount } from "@/lib/tender";
+import { WORK_CATEGORIES } from "@/lib/work-categories";
+import { formatExactAmount } from "@/lib/project-format";
 import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
@@ -49,18 +52,14 @@ const projectSchema = z.object({
   endDate: z.date({ required_error: "La data di fine è obbligatoria" }),
   client: z.string().min(1, "Il committente è obbligatorio"),
   service: z.string().min(1, "La prestazione è obbligatoria"),
-  amount: z.preprocess(
-    (a) => {
-      if (typeof a === "number") return a;
-      const text = String(a).trim();
-      // Italian format ("530.000,50"): dots are thousands separators, comma is the decimal separator.
-      const normalized = text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
-      return parseFloat(normalized.replace(/[^0-9.-]+/g, "") || "0");
-    },
-    z.number({ invalid_type_error: "L'importo deve essere un numero" }).min(0, "L'importo non può essere negativo")
-  ),
   status: z.enum(["Completato", "In Corso", "Concettuale", "Da fare"]),
-  category: z.string().min(1, "La categoria è obbligatoria"),
+  categories: z.array(z.object({
+    code: z.string().trim().min(1, "La categoria è obbligatoria"),
+    amount: z.preprocess(
+      parseAmount,
+      z.number({ invalid_type_error: "L'importo deve essere un numero" }).min(0, "L'importo non può essere negativo")
+    ),
+  })).min(1),
   typology: z.string(),
   classification: z.string(),
   intervention: z.string(),
@@ -73,6 +72,10 @@ const projectSchema = z.object({
   path: ["endDate"],
 });
 
+
+// Rounded to cents, to avoid floating point leftovers in the saved total.
+const sumAmounts = (rows: { amount: unknown }[]) =>
+  Math.round(rows.reduce((sum, row) => sum + (parseAmount(row.amount) || 0), 0) * 100) / 100;
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
@@ -97,7 +100,10 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
       ...projectToEdit,
       startDate: new Date(projectToEdit.startDate),
       endDate: new Date(projectToEdit.endDate),
-      amount: projectToEdit.amount || 0,
+      // Older projects have a single category with the whole amount.
+      categories: projectToEdit.categories?.length
+        ? projectToEdit.categories
+        : [{ code: projectToEdit.category || "", amount: projectToEdit.amount || 0 }],
       typology: projectToEdit.typology || "",
       classification: projectToEdit.classification || "",
       intervention: projectToEdit.intervention || "",
@@ -110,9 +116,8 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
       endDate: new Date(),
       client: "",
       service: "",
-      amount: 0,
+      categories: [{ code: "", amount: 0 }],
       status: "In Corso",
-      category: "",
       typology: "",
       classification: "",
       intervention: "",
@@ -126,6 +131,8 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
     control: form.control,
     name: "works",
   });
+  const categoryRows = useFieldArray({ control: form.control, name: "categories" });
+  const totalAmount = sumAmounts(form.watch("categories"));
 
   const status = form.watch("status");
 
@@ -184,6 +191,8 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
       ...data,
       startDate: format(data.startDate, 'yyyy-MM-dd'),
       endDate: format(data.endDate, 'yyyy-MM-dd'),
+      category: Array.from(new Set(data.categories.map(({ code }) => code))).join(", "),
+      amount: sumAmounts(data.categories),
       works: data.works.map((work) => work.value.trim()).filter(Boolean),
     };
 
@@ -377,24 +386,6 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="amount"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Importo Lavori (€)</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    placeholder="es. 530000"
-                    {...field}
-                    onFocus={(e) => e.target.select()}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
            <FormField
             control={form.control}
             name="status"
@@ -414,19 +405,6 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
                     <SelectItem value="Concettuale">Concettuale</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Categoria Opere</FormLabel>
-                <FormControl>
-                  <Input placeholder="es. E.22 - Edifici di culto" {...field} />
-                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
@@ -474,6 +452,73 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
               </FormItem>
             )}
           />
+        </div>
+
+        <div className="border-t pt-6">
+          <FormLabel>Categorie delle opere e importi</FormLabel>
+          <FormDescription>
+            Una riga per ogni categoria, con la sua quota dell&apos;importo lavori. Il totale è calcolato.
+          </FormDescription>
+          <div className="mt-4 space-y-2">
+            {categoryRows.fields.map((row, index) => (
+              <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_2.5rem] items-start gap-2">
+                <FormField
+                  control={form.control}
+                  name={`categories.${index}.code`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input placeholder="es. E.22" list="category-suggestions" aria-label={`Categoria ${index + 1}`} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`categories.${index}.amount`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input
+                          inputMode="decimal"
+                          placeholder="es. 530.000,00"
+                          aria-label={`Importo in euro della categoria ${index + 1}`}
+                          className="text-right tabular-nums"
+                          {...field}
+                          value={typeof field.value === "number" ? String(field.value).replace(".", ",") : field.value}
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => categoryRows.remove(index)}
+                  disabled={categoryRows.fields.length === 1}
+                >
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                  <span className="sr-only">Rimuovi categoria</span>
+                </Button>
+              </div>
+            ))}
+          </div>
+          <datalist id="category-suggestions">
+            {Object.entries(WORK_CATEGORIES).map(([code, { label }]) => <option key={code} value={code}>{label}</option>)}
+          </datalist>
+          <div className="mt-2 flex items-center justify-between gap-4">
+            <Button type="button" variant="outline" size="sm" onClick={() => categoryRows.append({ code: "", amount: 0 })}>
+              Aggiungi Categoria
+            </Button>
+            <p className="pr-12 text-sm tabular-nums">
+              <span className="text-muted-foreground">Importo lavori totale: </span>
+              <strong>{formatExactAmount(totalAmount)}</strong>
+            </p>
+          </div>
         </div>
 
         <FormField

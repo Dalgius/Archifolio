@@ -1,6 +1,12 @@
 
 export type ProjectStatus = "Completato" | "In Corso" | "Concettuale" | "Da fare";
 
+// One "categoria delle opere" (e.g. "E.22") with its share of the works amount.
+export interface CategoryAmount {
+  code: string;
+  amount: number;
+}
+
 export interface Project {
   id: string;
   name: string; // Titolo
@@ -10,12 +16,13 @@ export interface Project {
   startDate: string; // Data Inizio, "YYYY-MM-DD"
   endDate: string; // Data Fine, "YYYY-MM-DD"
   classification: string; // Classificazione
-  category: string; // Categorie delle opere
+  category: string; // Categorie delle opere (derived from `categories`: "E.22, S.04")
+  categories?: CategoryAmount[]; // Missing on older documents: see projectShares()
   typology: string; // Tipologia
   intervention: string; // Intervento
   client: string; // Committente
   service: string; // Prestazione
-  amount: number; // Importo lavori
+  amount: number; // Importo lavori (total of `categories`)
   status: ProjectStatus; // Avanzamento
   works: string[]; // Lavori
   description: string; // Note / Descrizione
@@ -24,3 +31,16 @@ export interface Project {
 
 // Project fields edited in the form (the image is saved separately).
 export type ProjectFields = Omit<Project, 'id' | 'imageVersion'>;
+
+export type CertificateStatus = "mancante" | "richiesto" | "ottenuto";
+
+// Private data, stored in certificates/{projectId}: never on the project, which can be public.
+export interface Certificate {
+  status: CertificateStatus;
+  requestDate: string; // "YYYY-MM-DD" or ""
+  issueDate: string; // "YYYY-MM-DD" or ""
+  protocol: string;
+  url: string;
+  notes: string;
+  amounts: CategoryAmount[]; // Certified amount per category
+}

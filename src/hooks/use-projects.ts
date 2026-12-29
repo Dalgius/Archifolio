@@ -3,12 +3,13 @@
 
 import * as React from 'react';
 import {
-  collection, deleteField, doc, onSnapshot, updateDoc, writeBatch,
+  collection, deleteDoc, deleteField, doc, onSnapshot, updateDoc, writeBatch,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import type { Project, ProjectFields } from '@/types';
 import { db } from '@/lib/firebase';
 import { PROJECT_IMAGES_COLLECTION } from '@/lib/project-images';
+import { CERTIFICATES_COLLECTION } from './use-certificates';
 import { useToast } from './use-toast';
 
 const sortByStartDateDesc = (a: Project, b: Project) =>
@@ -121,6 +122,9 @@ export function useProjects() {
       batch.delete(doc(db, 'projects', projectId));
       batch.delete(doc(db, PROJECT_IMAGES_COLLECTION, projectId));
       await batch.commit();
+      // Outside the batch: if the rules for certificates are not published yet, the project is still deleted.
+      deleteDoc(doc(db, CERTIFICATES_COLLECTION, projectId))
+        .catch((error) => console.error("Error deleting certificate:", error));
     }, "Errore di eliminazione", "Impossibile eliminare il progetto.");
 
   return {
