@@ -21,6 +21,7 @@ import { fetchProjectImageData } from "@/lib/project-images";
 import {
   PROJECT_SORT_LABELS, PROJECT_STATUSES, matchesSearch, projectYear, sortProjects, type ProjectSort,
 } from "@/lib/project-filters";
+import { projectShares } from "@/lib/tender";
 import { useToast } from "@/hooks/use-toast";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
@@ -98,13 +99,16 @@ export function PdfExportDialog({ projects }: PdfExportDialogProps) {
   const update = (patch: Partial<ExportSettings>) => setSettings((prev) => ({ ...prev, ...patch }));
 
   const categories = React.useMemo(
-    () => Array.from(new Set(projects.map((p) => p.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'it')),
+    () => Array.from(new Set(projects.flatMap((p) => projectShares(p).map(({ code }) => code)))).sort((a, b) => a.localeCompare(b, 'it')),
     [projects]
   );
   const years = React.useMemo(
     () => Array.from(new Set(projects.map(projectYear).filter((y): y is number => y !== null))).sort((a, b) => b - a),
     [projects]
   );
+
+  // The remembered category may no longer exist.
+  const category = categories.includes(settings.category) ? settings.category : ANY;
 
   const visibleProjects = React.useMemo(() => {
     const from = settings.yearFrom === ANY ? -Infinity : Number(settings.yearFrom);
@@ -113,11 +117,11 @@ export function PdfExportDialog({ projects }: PdfExportDialogProps) {
       const year = projectYear(project) ?? 0;
       return matchesSearch(project, search)
         && (settings.statuses.length === 0 || settings.statuses.includes(project.status))
-        && (settings.category === ANY || project.category === settings.category)
+        && (category === ANY || projectShares(project).some(({ code }) => code === category))
         && year >= from && year <= to
         && (!settings.onlyPublic || project.isPublic);
     }), settings.sort);
-  }, [projects, search, settings]);
+  }, [projects, search, settings, category]);
 
   const selected = new Set(settings.selected);
   const projectsToExport = visibleProjects.filter((p) => selected.has(p.id));
@@ -244,7 +248,7 @@ export function PdfExportDialog({ projects }: PdfExportDialogProps) {
             </label>
           </div>
           <div className="grid gap-2 sm:grid-cols-3">
-            <Select value={settings.category} onValueChange={(value) => update({ category: value })}>
+            <Select value={category} onValueChange={(value) => update({ category: value })}>
               <SelectTrigger aria-label="Categoria opere"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ANY}>Tutte le categorie</SelectItem>

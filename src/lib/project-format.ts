@@ -38,3 +38,11 @@ export function formatPeriod(project: Project) {
 
 export const formatAmount = (amount: number) =>
   new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(amount);
+
+export const formatExactAmount = (amount: number) =>
+  new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(amount);
+
+export const formatShortDate = (date: string) => {
+  const parsed = parseISO(date);
+  return isValid(parsed) ? format(parsed, 'dd/MM/yyyy') : '';
+};

@@ -22,5 +22,10 @@ service cloud.firestore {
         get(/databases/$(database)/documents/projects/$(imageId)).data.isPublic == true;
       allow write: if isAdmin();
     }
+
+    // Certificati dei lavori (stesso id del progetto): dati riservati, anche se il progetto è pubblico.
+    match /certificates/{projectId} {
+      allow read, write: if isAdmin();
+    }
   }
 }

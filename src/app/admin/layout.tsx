@@ -1,8 +1,8 @@
 
 'use client';
 import * as React from "react";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from "@/components/ui/sidebar";
-import { LayoutGrid, Globe, LogOut, Loader2 } from "lucide-react";
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { LayoutGrid, ClipboardCheck, Globe, LogOut, Loader2 } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { GDAStudioLogo } from "@/components/icons";
 import Link from "next/link";
@@ -12,6 +12,14 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from "@/components/ui/button";
 
 const LOGIN_ROUTE = '/admin/login';
+
+// On small screens the sidebar covers the page: close it once a link has been followed.
+function CloseSidebarOnNavigation() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  React.useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
+  return null;
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -44,6 +52,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <SidebarProvider>
+      <CloseSidebarOnNavigation />
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
@@ -53,10 +62,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname.startsWith('/admin') && !isLoginPage}>
+              <SidebarMenuButton asChild isActive={pathname === '/admin'}>
                 <Link href="/admin">
                   <LayoutGrid />
                   <span>Progetti</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={pathname.startsWith('/admin/requisiti')}>
+                <Link href="/admin/requisiti">
+                  <ClipboardCheck />
+                  <span>Requisiti di gara</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -77,7 +94,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Button>
           </div>
       </Sidebar>
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
+        {/* On small screens the sidebar is hidden: this opens it. */}
+        <div className="border-b p-2 md:hidden">
+          <SidebarTrigger />
+        </div>
         {children}
       </SidebarInset>
     </SidebarProvider>

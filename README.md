@@ -33,6 +33,19 @@ Configurazione (una tantum):
    Firestore Database → Regole.
 5. (Consigliato) Authentication → Settings → User actions: disattiva la registrazione di nuovi utenti.
 
+## Requisiti di gara
+
+`/admin/requisiti` riepiloga i progetti per categoria delle opere (ID Opere del DM 17/06/2016), segnala i
+certificati mancanti e verifica i requisiti di un bando. Ogni progetto può avere più categorie, ciascuna con il
+suo importo; contano nei requisiti solo i progetti completati.
+
+I certificati stanno nella collezione `certificates` (stesso id del progetto), leggibile solo dall'admin:
+**dopo l'aggiornamento vanno pubblicate le nuove `firestore.rules`** (vedi sopra, punto 4).
+Il file del certificato non viene caricato: si salva un link (es. Google Drive).
+
+I calcoli sono in `src/lib/tender.ts`, il catalogo delle categorie e i gradi di complessità in
+`src/lib/work-categories.ts`; i test si eseguono con `npm test`.
+
 ## Immagini
 
 Le immagini non stanno nei documenti `projects` ma nella collezione `projectImages` (stesso id del

@@ -1,6 +1,7 @@
 'use client';
 
 import { jsPDF } from "jspdf";
+import { projectShares } from './tender';
 import type { Project } from "@/types";
 import { format, isValid, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -206,11 +207,13 @@ const addSummary = (pdf: PdfDocument, projects: Project[]) => {
     const { doc, margin } = pdf;
     const totals = new Map<string, { count: number; amount: number }>();
     for (const project of projects) {
-        const category = project.category.trim() || "Senza categoria";
-        const entry = totals.get(category) ?? { count: 0, amount: 0 };
-        entry.count++;
-        entry.amount += project.amount || 0;
-        totals.set(category, entry);
+        // A project with several categories counts in each of them, with its share of the amount.
+        for (const { code, amount } of projectShares(project)) {
+            const entry = totals.get(code) ?? { count: 0, amount: 0 };
+            entry.count++;
+            entry.amount += amount;
+            totals.set(code, entry);
+        }
     }
     const rows = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b, 'it'));
 
