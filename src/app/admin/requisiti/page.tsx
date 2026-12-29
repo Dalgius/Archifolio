@@ -91,7 +91,7 @@ export default function TenderPage() {
     { label: "Lavori completati", value: formatAmount(completed), detail: `${filtered.filter((p) => p.status === "Completato").length} progetti` },
     { label: "Di cui certificati", value: formatAmount(certified), detail: completed > 0 ? `${Math.round((certified / completed) * 100)}% dell'importo` : "–" },
     { label: "Certificati da ottenere", value: String(pending.length), detail: `${pending.filter((p) => certificates.get(p.id)?.status === "richiesto").length} già richiesti` },
-    { label: "Dati incompleti", value: String(incomplete.length), detail: "categoria o importo da sistemare" },
+    { label: "Dati incompleti", value: String(incomplete.length), detail: "categoria o importo lavori da sistemare" },
   ];
 
   return (

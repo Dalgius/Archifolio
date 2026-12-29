@@ -143,7 +143,7 @@ export function CategorySummary({ rows, projectCount, certificates, onEditProjec
         )}
       </Table>
       <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-        Un progetto con più categorie compare in ognuna, con la sua quota di importo. I progetti &quot;Da fare&quot; e
+        Un progetto con più categorie compare in ognuna, con la sua quota dell&apos;importo lavori. I progetti &quot;Da fare&quot; e
         &quot;Concettuale&quot; sono elencati ma non sommati.
       </p>
     </div>

@@ -7,7 +7,7 @@ export type ProjectSort = 'date-desc' | 'date-asc' | 'amount-desc' | 'name-asc' 
 export const PROJECT_SORT_LABELS: Record<ProjectSort, string> = {
   'date-desc': 'Data (più recenti)',
   'date-asc': 'Data (meno recenti)',
-  'amount-desc': 'Importo (decrescente)',
+  'amount-desc': 'Costo complessivo (decrescente)',
   'name-asc': 'Nome (A-Z)',
   'category-asc': 'Categoria opere',
 };

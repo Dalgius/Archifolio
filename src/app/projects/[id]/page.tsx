@@ -80,7 +80,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     { label: 'Tipologia', value: project.typology },
     { label: 'Intervento', value: project.intervention },
     { label: 'Classificazione', value: project.classification },
-    { label: 'Importo lavori', value: project.amount ? formatAmount(project.amount) : '' },
+    { label: 'Costo complessivo', value: project.amount ? formatAmount(project.amount) : '' },
+    { label: 'Importo lavori', value: project.worksAmount ? formatAmount(project.worksAmount) : '' },
   ].filter((detail) => detail.value);
 
   return (

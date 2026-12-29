@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CertificateStatus, Project } from "@/types";
 import { formatAmount, formatShortDate } from "@/lib/project-format";
-import { pendingCertificates, projectShares, type Certificates } from "@/lib/tender";
+import { byWorksAmountDesc, pendingCertificates, projectShares, type Certificates } from "@/lib/tender";
 import { CertificateStatusLabel } from "./certificate-status";
 
 interface CertificateListProps {
@@ -24,7 +24,7 @@ export function CertificateList({ projects, certificates, onEdit }: CertificateL
     const order = (project: Project) =>
       pending.has(project.id) ? ORDER[certificates.get(project.id)?.status ?? "mancante"] : 3;
     const rows = projects.filter((project) => project.status === "Completato")
-      .sort((a, b) => order(a) - order(b) || b.amount - a.amount);
+      .sort((a, b) => order(a) - order(b) || byWorksAmountDesc(a, b));
     return { rows, pending };
   }, [projects, certificates]);
 
@@ -36,7 +36,7 @@ export function CertificateList({ projects, certificates, onEdit }: CertificateL
             <TableHead>Progetto completato</TableHead>
             <TableHead>Committente</TableHead>
             <TableHead>Categorie</TableHead>
-            <TableHead className="text-right">Importo</TableHead>
+            <TableHead className="text-right">Importo lavori</TableHead>
             <TableHead>Certificato</TableHead>
             <TableHead><span className="sr-only">Azioni</span></TableHead>
           </TableRow>
@@ -55,7 +55,7 @@ export function CertificateList({ projects, certificates, onEdit }: CertificateL
                 <TableCell className="min-w-64 font-medium">{project.name}</TableCell>
                 <TableCell className="min-w-40">{project.client}</TableCell>
                 <TableCell>{projectShares(project).map(({ code }) => code).join(", ")}</TableCell>
-                <TableCell className="whitespace-nowrap text-right tabular-nums">{formatAmount(project.amount)}</TableCell>
+                <TableCell className="whitespace-nowrap text-right tabular-nums">{project.worksAmount ? formatAmount(project.worksAmount) : "–"}</TableCell>
                 <TableCell>
                   <CertificateStatusLabel status={status} isPartial={pending.has(project.id)} />
                   {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}

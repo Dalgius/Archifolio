@@ -10,7 +10,8 @@ import { NO_CATEGORY, TO_SPLIT, hasEquivalentComplexity, normalizeCategory } fro
 const project = (patch: Partial<Project>): Project => ({
   id: 'p', name: 'Chiesa', imageVersion: null, location: 'Isernia', startDate: '2020-01-01', endDate: '2022-01-01',
   classification: 'Enti pubblici', category: 'E.22', typology: '', intervention: '', client: 'Diocesi',
-  service: 'Progetto Esecutivo', amount: 100, status: 'Completato', works: [], description: '', isPublic: true, ...patch,
+  service: 'Progetto Esecutivo', amount: 1000, worksAmount: 100, status: 'Completato', works: [], description: '',
+  isPublic: true, categories: [{ code: patch.category ?? 'E.22', amount: patch.worksAmount ?? 100 }], ...patch,
 });
 const obtained = (amounts: Certificate['amounts']): Certificate => ({
   status: 'ottenuto', requestDate: '', issueDate: '2022-06-01', protocol: '12/2022', url: '', notes: '', amounts,
@@ -46,7 +47,7 @@ test('parseAmount accepts Italian and plain formats', () => {
   assert.ok(Number.isNaN(parseAmount('abc')));
 });
 
-test('projectShares: old documents, several categories, repeated category', () => {
+test('projectShares: several categories, repeated category', () => {
   assert.deepEqual(projectShares(project({})), [{ code: 'E.22', amount: 100 }]);
   assert.deepEqual(
     projectShares(project({ categories: [{ code: 'E.22', amount: 60 }, { code: 'S04', amount: 30 }, { code: 'e22', amount: 10 }] })),
@@ -54,11 +55,25 @@ test('projectShares: old documents, several categories, repeated category', () =
   );
 });
 
+test('without the works amount, the total cost never counts for the requirements', () => {
+  const old = [
+    project({ id: 'a', categories: undefined, worksAmount: undefined }),
+    project({ id: 'b', categories: [{ code: 'E.22', amount: 1000 }], worksAmount: undefined }),
+  ];
+  for (const p of old) {
+    assert.deepEqual(projectShares(p), [{ code: 'E.22', amount: 0 }]);
+    assert.deepEqual(incompleteReasons(p), ['importo lavori mancante']);
+  }
+  const [result] = evaluateTender(old, new Map(), { ...tender, requirements: [{ code: 'E.22', total: 1, peak: 0 }] });
+  assert.equal(result.outcome, 'scoperto');
+  assert.equal(result.services.length, 0);
+});
+
 test('summarizeByCategory counts only completed works, and finds missing certificates', () => {
   const projects = [
     project({ id: 'a', categories: [{ code: 'E.22', amount: 60 }, { code: 'S.04', amount: 40 }] }),
-    project({ id: 'b', amount: 200 }),
-    project({ id: 'c', amount: 500, status: 'In Corso' }),
+    project({ id: 'b', worksAmount: 200 }),
+    project({ id: 'c', worksAmount: 500, status: 'In Corso' }),
   ];
   // The certificate of "a" does not mention S.04.
   const certificates = new Map([['a', obtained([{ code: 'E.22', amount: 60 }])]]);
@@ -76,9 +91,9 @@ test('summarizeByCategory counts only completed works, and finds missing certifi
 
 test('incompleteReasons', () => {
   assert.deepEqual(incompleteReasons(project({})), []);
-  assert.equal(incompleteReasons(project({ category: '', amount: 0 })).length, 2);
+  assert.equal(incompleteReasons(project({ category: '', worksAmount: 0 })).length, 2);
   assert.equal(incompleteReasons(project({ category: 'E.22, S.04' })).length, 1);
-  assert.deepEqual(incompleteReasons(project({ amount: 0, status: 'Concettuale' })), []);
+  assert.deepEqual(incompleteReasons(project({ worksAmount: 0, status: 'Concettuale' })), []);
 });
 
 const tender = { date: '2026-12-01', years: 10, peakCount: 2, onlyCertified: false };
@@ -93,7 +108,7 @@ test('tender period includes its limits', () => {
 });
 
 test('evaluateTender: exact, higher complexity and not covered', () => {
-  const projects = [project({ id: 'a', amount: 300 }), project({ id: 'b', category: 'E.20', amount: 100 })];
+  const projects = [project({ id: 'a', worksAmount: 300 }), project({ id: 'b', category: 'E.20', worksAmount: 100 })];
   const run = (code: string, total: number, peak = 0) =>
     evaluateTender(projects, new Map(), { ...tender, requirements: [{ code, total, peak }] })[0];
   assert.equal(run('E.20', 100).outcome, 'coperto');
@@ -108,8 +123,8 @@ test('evaluateTender: exact, higher complexity and not covered', () => {
 test('evaluateTender: only the best services count for "servizi di punta", one per project', () => {
   const projects = [
     project({ id: 'a', categories: [{ code: 'E.20', amount: 100 }, { code: 'E.22', amount: 100 }] }),
-    project({ id: 'b', category: 'E.20', amount: 50 }),
-    project({ id: 'c', category: 'E.20', amount: 40 }),
+    project({ id: 'b', category: 'E.20', worksAmount: 50 }),
+    project({ id: 'c', category: 'E.20', worksAmount: 40 }),
   ];
   const [result] = evaluateTender(projects, new Map(), { ...tender, requirements: [{ code: 'E.20', total: 0, peak: 250 }] });
   assert.equal(result.exact.peak, 150);
@@ -117,7 +132,7 @@ test('evaluateTender: only the best services count for "servizi di punta", one p
 });
 
 test('evaluateTender: certified amounts only, and certified projects suggested first', () => {
-  const projects = [project({ id: 'a', amount: 300 }), project({ id: 'b', amount: 200 })];
+  const projects = [project({ id: 'a', worksAmount: 300 }), project({ id: 'b', worksAmount: 200 })];
   const certificates = new Map([['b', obtained([{ code: 'E.22', amount: 180 }])]]);
   const requirements = [{ code: 'E.22', total: 150, peak: 0 }];
   const [all] = evaluateTender(projects, certificates, { ...tender, requirements });
@@ -136,7 +151,7 @@ test('serviceKinds', () => {
 });
 
 test('toCsv: Italian Excel format, quotes and formulas neutralised', () => {
-  const csv = toCsv([project({ name: '=1+1;"x"', amount: 1234.5 })], new Map());
+  const csv = toCsv([project({ name: '=1+1;"x"', worksAmount: 1234.5 })], new Map());
   assert.ok(csv.startsWith('\uFEFFCategoria;'));
   assert.ok(csv.includes(`"'=1+1;""x"""`));
   assert.ok(csv.includes(';1234,50;'));
