@@ -7,8 +7,11 @@
 importo finisce su una categoria. (b) Più categorie per progetto, ognuna con il suo importo. **Scelto (b).**
 
 **Decisioni**
-- `categories: {code, amount}[]` sul progetto; `category` (testo) e `amount` (totale) restano, derivati,
+- `categories: {code, amount}[]` sul progetto; `category` (testo) resta, derivata,
   così sito pubblico e PDF continuano a funzionare. I progetti senza `categories` valgono come una sola voce.
+- `amount` è il costo complessivo dell'intervento (lavori + somme a disposizione); `worksAmount` è l'importo dei
+  lavori, somma delle categorie, ed è l'unico usato per i requisiti. Dove manca (progetti inseriti prima della
+  distinzione) l'importo lavori vale 0 e il progetto è segnalato tra i dati da completare.
 - Un testo con più codici (es. "E.22, S.04") e un solo importo non viene ripartito in automatico: è segnalato "Da ripartire".
 - Certificati nella collezione `certificates` (id = id progetto), leggibile solo dall'admin.
   Stati: mancante, richiesto, ottenuto. File tramite link, nessun upload.

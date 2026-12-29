@@ -4,6 +4,7 @@
 import { Eye, EyeOff, MoreVertical, Trash2 } from "lucide-react";
 import type { Project } from "@/types";
 import { format, parseISO } from 'date-fns';
+import { formatExactAmount } from '@/lib/project-format';
 import {
   Card,
   CardContent,
@@ -28,7 +29,6 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: ProjectCardProps) {
   const startDateFormatted = format(parseISO(project.startDate), 'dd/MM/yyyy');
-  const amountFormatted = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(project.amount);
 
   return (
     <Card className="relative overflow-hidden hover:shadow-md focus-within:ring-2 focus-within:ring-ring transition-all duration-300 ease-in-out h-full flex flex-col group">
@@ -81,7 +81,8 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: P
           <div className="space-y-1 text-xs text-muted-foreground/80 flex-grow mt-auto">
               <p><strong className="font-medium text-muted-foreground">Committente:</strong> {project.client}</p>
               <p><strong className="font-medium text-muted-foreground">Inizio:</strong> {startDateFormatted}</p>
-              <p><strong className="font-medium text-muted-foreground">Importo:</strong> {amountFormatted}</p>
+              <p><strong className="font-medium text-muted-foreground">Costo complessivo:</strong> {formatExactAmount(project.amount)}</p>
+              <p><strong className="font-medium text-muted-foreground">Importo lavori:</strong> {project.worksAmount ? formatExactAmount(project.worksAmount) : "da indicare"}</p>
               <p><strong className="font-medium text-muted-foreground">Prestazione:</strong> {project.service}</p>
               <p><strong className="font-medium text-muted-foreground">Categorie:</strong> {project.category || "–"}</p>
           </div>

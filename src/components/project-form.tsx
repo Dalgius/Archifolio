@@ -45,6 +45,15 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminProjectImage } from "@/components/admin-project-image";
 
+const amountSchema = z.preprocess(
+  parseAmount,
+  z.number({ invalid_type_error: "L'importo deve essere un numero" }).min(0, "L'importo non può essere negativo")
+);
+
+// Rounded to cents, to avoid floating point leftovers in the saved total.
+const sumAmounts = (rows: { amount: unknown }[]) =>
+  Math.round(rows.reduce((sum, row) => sum + (parseAmount(row.amount) || 0), 0) * 100) / 100;
+
 const projectSchema = z.object({
   name: z.string().min(1, "Il titolo è obbligatorio"),
   location: z.string().min(1, "La località è obbligatoria"),
@@ -53,12 +62,10 @@ const projectSchema = z.object({
   client: z.string().min(1, "Il committente è obbligatorio"),
   service: z.string().min(1, "La prestazione è obbligatoria"),
   status: z.enum(["Completato", "In Corso", "Concettuale", "Da fare"]),
+  amount: amountSchema, // Costo complessivo
   categories: z.array(z.object({
     code: z.string().trim().min(1, "La categoria è obbligatoria"),
-    amount: z.preprocess(
-      parseAmount,
-      z.number({ invalid_type_error: "L'importo deve essere un numero" }).min(0, "L'importo non può essere negativo")
-    ),
+    amount: amountSchema,
   })).min(1),
   typology: z.string(),
   classification: z.string(),
@@ -70,12 +77,12 @@ const projectSchema = z.object({
 }).refine(data => data.status === "In Corso" || data.endDate >= data.startDate, {
   message: "La data di fine non può essere precedente alla data di inizio",
   path: ["endDate"],
+}).refine(data => data.amount === 0 || sumAmounts(data.categories) <= data.amount, {
+  message: "Il costo complessivo non può essere inferiore all'importo dei lavori",
+  path: ["amount"],
 });
 
-
-// Rounded to cents, to avoid floating point leftovers in the saved total.
-const sumAmounts = (rows: { amount: unknown }[]) =>
-  Math.round(rows.reduce((sum, row) => sum + (parseAmount(row.amount) || 0), 0) * 100) / 100;
+const amountText = (value: number | string) => typeof value === "number" ? String(value).replace(".", ",") : value;
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
@@ -94,16 +101,18 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [newImage, setNewImage] = React.useState<string | null>(null);
 
+  const needsWorksAmount = projectToEdit != null && projectToEdit.worksAmount === undefined;
+
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
     defaultValues: projectToEdit ? {
       ...projectToEdit,
       startDate: new Date(projectToEdit.startDate),
       endDate: new Date(projectToEdit.endDate),
-      // Older projects have a single category with the whole amount.
-      categories: projectToEdit.categories?.length
-        ? projectToEdit.categories
-        : [{ code: projectToEdit.category || "", amount: projectToEdit.amount || 0 }],
+      amount: projectToEdit.amount || 0,
+      // Without a works amount, the old category amounts are shares of the total cost: start from zero.
+      categories: (projectToEdit.categories?.length ? projectToEdit.categories : [{ code: projectToEdit.category || "", amount: 0 }])
+        .map(({ code, amount }) => ({ code, amount: needsWorksAmount ? 0 : amount })),
       typology: projectToEdit.typology || "",
       classification: projectToEdit.classification || "",
       intervention: projectToEdit.intervention || "",
@@ -116,6 +125,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
       endDate: new Date(),
       client: "",
       service: "",
+      amount: 0,
       categories: [{ code: "", amount: 0 }],
       status: "In Corso",
       typology: "",
@@ -132,7 +142,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
     name: "works",
   });
   const categoryRows = useFieldArray({ control: form.control, name: "categories" });
-  const totalAmount = sumAmounts(form.watch("categories"));
+  const worksAmount = sumAmounts(form.watch("categories"));
 
   const status = form.watch("status");
 
@@ -192,7 +202,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
       startDate: format(data.startDate, 'yyyy-MM-dd'),
       endDate: format(data.endDate, 'yyyy-MM-dd'),
       category: Array.from(new Set(data.categories.map(({ code }) => code))).join(", "),
-      amount: sumAmounts(data.categories),
+      worksAmount: sumAmounts(data.categories),
       works: data.works.map((work) => work.value.trim()).filter(Boolean),
     };
 
@@ -451,10 +461,40 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
         </div>
 
         <div className="border-t pt-6">
-          <FormLabel>Categorie delle opere e importi</FormLabel>
+          <FormField
+            control={form.control}
+            name="amount"
+            render={({ field }) => (
+              <FormItem className="mb-6 grid items-start gap-x-4 gap-y-2 space-y-0 md:grid-cols-2">
+                <div className="space-y-1">
+                  <FormLabel>Costo complessivo dell&apos;intervento (€)</FormLabel>
+                  <FormDescription>Lavori + somme a disposizione.</FormDescription>
+                </div>
+                <div className="space-y-2 md:pr-12">
+                  <FormControl>
+                    <Input
+                      inputMode="decimal"
+                      placeholder="es. 530.000,00"
+                      className="text-right tabular-nums"
+                      {...field}
+                      value={amountText(field.value)}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </div>
+              </FormItem>
+            )}
+          />
+          <FormLabel>Importo dei lavori per categoria</FormLabel>
           <FormDescription>
-            Una riga per ogni categoria, con la sua quota dell&apos;importo lavori. Il totale è calcolato.
+            Una riga per ogni categoria delle opere, con la sua quota dei soli lavori (somme a disposizione escluse). Il totale è calcolato.
           </FormDescription>
+          {projectToEdit && worksAmount === 0 && (
+            <p className="mt-2 text-sm text-amber-700">
+              Importo dei lavori da indicare: finché manca, il progetto non conta nei requisiti di gara.
+            </p>
+          )}
           <div className="mt-4 space-y-2">
             {categoryRows.fields.map((row, index) => (
               <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)_2.5rem] items-start gap-2">
@@ -482,7 +522,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
                           aria-label={`Importo in euro della categoria ${index + 1}`}
                           className="text-right tabular-nums"
                           {...field}
-                          value={typeof field.value === "number" ? String(field.value).replace(".", ",") : field.value}
+                          value={amountText(field.value)}
                           onFocus={(e) => e.target.select()}
                         />
                       </FormControl>
@@ -511,8 +551,8 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
               Aggiungi Categoria
             </Button>
             <p className="pr-12 text-sm tabular-nums">
-              <span className="text-muted-foreground">Importo lavori totale: </span>
-              <strong>{formatExactAmount(totalAmount)}</strong>
+              <span className="text-muted-foreground">Importo dei lavori: </span>
+              <strong>{formatExactAmount(worksAmount)}</strong>
             </p>
           </div>
         </div>

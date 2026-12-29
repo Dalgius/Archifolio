@@ -116,7 +116,7 @@ export function CertificateDialog({ project, certificate, onSave, onClose }: Cer
                 {shares.map((share, index) => (
                   <div key={share.code} className="grid grid-cols-2 items-center gap-4">
                     <Label htmlFor={`certificate-amount-${index}`} className="font-normal">
-                      {share.code} <span className="text-muted-foreground">su {formatAmount(share.amount)}</span>
+                      {share.code} {share.amount > 0 && <span className="text-muted-foreground">su {formatAmount(share.amount)}</span>}
                     </Label>
                     <Input
                       id={`certificate-amount-${index}`}

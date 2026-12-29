@@ -22,7 +22,10 @@ export interface Project {
   intervention: string; // Intervento
   client: string; // Committente
   service: string; // Prestazione
-  amount: number; // Importo lavori (total of `categories`)
+  amount: number; // Costo complessivo dell'intervento (lavori + somme a disposizione)
+  // Importo dei lavori (total of `categories`). Missing on older documents, whose category amounts
+  // are shares of the total cost: they must not be used as works amounts, see projectShares().
+  worksAmount?: number;
   status: ProjectStatus; // Avanzamento
   works: string[]; // Lavori
   description: string; // Note / Descrizione

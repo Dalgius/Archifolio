@@ -22,9 +22,15 @@ function mergeByCode(amounts: CategoryAmount[]): CategoryAmount[] {
   return [...merged].map(([code, amount]) => ({ code, amount }));
 }
 
-// Amount of the project per normalized category. Older documents only have `category` and `amount`.
-export const projectShares = (project: Project): CategoryAmount[] =>
-  mergeByCode(project.categories?.length ? project.categories : [{ code: project.category, amount: project.amount }]);
+// Works amount of the project per normalized category. Older documents have no works amount:
+// their figures come from the total cost, so they count as 0 until the form is filled in.
+export const projectShares = (project: Project): CategoryAmount[] => {
+  const shares = mergeByCode(project.categories?.length ? project.categories : [{ code: project.category, amount: 0 }]);
+  return project.worksAmount === undefined ? shares.map(({ code }) => ({ code, amount: 0 })) : shares;
+};
+
+export const byWorksAmountDesc = (a: Project, b: Project) =>
+  (b.worksAmount ?? 0) - (a.worksAmount ?? 0) || b.amount - a.amount;
 
 const certifiedShare = (certificate: Certificate | undefined, code: string) =>
   certificate?.status === 'ottenuto'
@@ -79,7 +85,7 @@ export const pendingCertificates = (projects: Project[], certificates: Certifica
   projects
     .filter((project) => project.status === 'Completato'
       && projectShares(project).some((share) => lacksCertificate(certificates.get(project.id), share)))
-    .sort((a, b) => b.amount - a.amount);
+    .sort(byWorksAmountDesc);
 
 // Why a completed or ongoing project can't be used properly for the requirements.
 export function incompleteReasons(project: Project): string[] {
@@ -88,7 +94,7 @@ export function incompleteReasons(project: Project): string[] {
   const reasons: string[] = [];
   if (shares.some(({ code }) => code === NO_CATEGORY)) reasons.push('categoria mancante');
   if (shares.some(({ code }) => code === TO_SPLIT)) reasons.push('importo da ripartire tra le categorie');
-  if (shares.some(({ amount }) => amount <= 0)) reasons.push('importo mancante');
+  if (shares.some(({ amount }) => amount <= 0)) reasons.push('importo lavori mancante');
   return reasons;
 }
 
@@ -215,7 +221,7 @@ export function toCsv(projects: Project[], certificates: Certificates): string {
   const number = (value: number) => value.toFixed(2).replace('.', ',');
   const header = [
     'Categoria', 'Descrizione', 'Progetto', 'Committente', 'Classificazione', 'Località', 'Prestazione', 'Inizio', 'Fine',
-    'Stato', 'Importo', 'Importo certificato', 'Certificato', 'Data certificato', 'Protocollo', 'Link',
+    'Stato', 'Importo lavori', 'Importo certificato', 'Certificato', 'Data certificato', 'Protocollo', 'Link',
   ];
   const lines = summarizeByCategory(projects, certificates).flatMap((row) =>
     row.entries.map(({ project, amount, certified }) => {

@@ -202,12 +202,12 @@ const addHeader = (pdf: PdfDocument, title: string, projectCount: number) => {
     pdf.y = lineY + 8;
 };
 
-// Final page: number of projects and total amount per "Categoria Opere".
+// Final page: number of projects and works amount per "Categoria Opere".
 const addSummary = (pdf: PdfDocument, projects: Project[]) => {
     const { doc, margin } = pdf;
     const totals = new Map<string, { count: number; amount: number }>();
     for (const project of projects) {
-        // A project with several categories counts in each of them, with its share of the amount.
+        // A project with several categories counts in each of them, with its share of the works amount.
         for (const { code, amount } of projectShares(project)) {
             const entry = totals.get(code) ?? { count: 0, amount: 0 };
             entry.count++;
@@ -243,14 +243,23 @@ const addSummary = (pdf: PdfDocument, projects: Project[]) => {
         doc.line(margin, pdf.y - 2, amountX, pdf.y - 2);
     };
 
-    drawRow(["Categoria", "N. lavori", "Importo totale"], true);
+    drawRow(["Categoria", "N. lavori", "Importo lavori"], true);
     drawRule();
     for (const [category, { count, amount }] of rows) {
-        drawRow([category, String(count), formatAmount(amount)], false);
+        drawRow([category, String(count), amount > 0 ? formatAmount(amount) : '–'], false);
     }
     drawRule();
     const totalAmount = rows.reduce((sum, [, entry]) => sum + entry.amount, 0);
-    drawRow(["Totale", String(projects.length), formatAmount(totalAmount)], true);
+    drawRow(["Totale", String(projects.length), totalAmount > 0 ? formatAmount(totalAmount) : '–'], true);
+
+    const missing = projects.filter((project) => !project.worksAmount).length;
+    if (missing > 0) {
+        pdf.checkNewPage(rowHeight);
+        doc.setFont("helvetica", "italic");
+        doc.setFontSize(8);
+        doc.setTextColor(110);
+        doc.text(`Importo lavori non indicato per ${missing} su ${projects.length} progetti.`, margin, pdf.y, { baseline: 'top' });
+    }
 };
 
 const addCompletoLayout = (pdf: PdfDocument, project: ProjectWithImage) => {
@@ -270,7 +279,8 @@ const addCompletoLayout = (pdf: PdfDocument, project: ProjectWithImage) => {
         { text: `Committente: ${project.client}`, fontSize: 9, color: 120 },
         { text: `Prestazione: ${project.service}`, fontSize: 9, color: 120 },
         { text: `Categoria Opere: ${project.category}`, fontSize: 9, color: 120 },
-        { text: `Importo: ${formatAmount(project.amount)}`, fontSize: 9, color: 120 },
+        { text: `Costo complessivo: ${formatAmount(project.amount)}`, fontSize: 9, color: 120 },
+        ...(project.worksAmount ? [{ text: `Importo lavori: ${formatAmount(project.worksAmount)}`, fontSize: 9, color: 120 }] : []),
         { text: `Stato: ${project.status}`, fontSize: 9, color: 120 },
     ], textX, pdf.y, textWidth, projectBlockHeight - 8);
 
@@ -296,7 +306,8 @@ const addCompattoLayout = (pdf: PdfDocument, project: ProjectWithImage) => {
         { text: `Comm.: ${project.client}`, fontSize: 7.5, color: 100 },
         { text: `Prest.: ${project.service}`, fontSize: 7.5, color: 100 },
         { text: `Cat.: ${project.category}`, fontSize: 7.5, color: 100 },
-        { text: `Imp.: ${formatAmount(project.amount)}`, fontSize: 7.5, color: 100 },
+        // One line for both amounts: there is little height in this layout.
+        { text: `Costo compl.: ${formatAmount(project.amount)}${project.worksAmount ? ` | Lavori: ${formatAmount(project.worksAmount)}` : ''}`, fontSize: 7.5, color: 100 },
         { text: `Stato: ${project.status}`, fontSize: 7.5, color: 100 },
     ], textX, currentY, textWidth, separatorY - currentY - 1.5);
 
@@ -332,7 +343,8 @@ const addSoloTestoLayout = (pdf: PdfDocument, project: Project) => {
         { label: 'Committente', value: project.client },
         { label: 'Prestazione', value: project.service },
         { label: 'Categoria Opere', value: project.category },
-        { label: 'Importo Lavori', value: formatAmount(project.amount) },
+        { label: 'Costo Complessivo', value: formatAmount(project.amount) },
+        ...(project.worksAmount ? [{ label: 'Importo Lavori', value: formatAmount(project.worksAmount) }] : []),
         { label: 'Stato Avanzamento', value: project.status }
     ];
 
