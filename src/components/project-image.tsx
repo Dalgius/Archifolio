@@ -1,20 +1,14 @@
-'use client';
-
 import Image from 'next/image';
 import type { Project } from '@/types';
 import { cn } from '@/lib/utils';
-import { projectImageUrl } from '@/lib/project-images';
-import { useProjectImageData } from '@/hooks/use-project-image';
+import { projectImageUrl } from '@/lib/project-image-url';
 import { GDAStudioLogo } from './icons';
 
 interface ProjectImageProps {
-  project: Pick<Project, 'id' | 'name' | 'imageVersion' | 'isPublic'>;
+  project: Pick<Project, 'id' | 'name' | 'imageVersion'>;
   sizes: string;
   className?: string;
   priority?: boolean;
-  // Admin: read the image straight from Firestore (signed in). This also avoids requesting
-  // the public URL of a just-saved image before the write has reached the server.
-  fromFirestore?: boolean;
 }
 
 export function ImagePlaceholder({ className }: { className?: string }) {
@@ -25,12 +19,10 @@ export function ImagePlaceholder({ className }: { className?: string }) {
   );
 }
 
-// Fills its (relatively positioned) parent with the project image.
-export function ProjectImage({ project, sizes, className, priority = false, fromFirestore = false }: ProjectImageProps) {
-  // Private projects' images are only readable by the signed-in admin, so they always come from Firestore.
-  const useFirestore = fromFirestore || !project.isPublic;
-  const firestoreData = useProjectImageData(useFirestore ? project.id : null, project.imageVersion);
-  const src = useFirestore ? firestoreData : projectImageUrl(project);
+// Public site: fills its (relatively positioned) parent with the image of a public project.
+// The admin uses AdminProjectImage, which needs the Firebase SDK.
+export function ProjectImage({ project, sizes, className, priority = false }: ProjectImageProps) {
+  const src = projectImageUrl(project);
 
   if (!src) {
     return <ImagePlaceholder />;
@@ -44,7 +36,6 @@ export function ProjectImage({ project, sizes, className, priority = false, from
       sizes={sizes}
       className={cn('object-cover', className)}
       priority={priority}
-      unoptimized={src.startsWith('data:')}
     />
   );
 }

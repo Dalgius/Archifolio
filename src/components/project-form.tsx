@@ -43,7 +43,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ProjectImage } from "@/components/project-image";
+import { AdminProjectImage } from "@/components/admin-project-image";
 
 const projectSchema = z.object({
   name: z.string().min(1, "Il titolo è obbligatorio"),
@@ -273,11 +273,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
                           unoptimized
                         />
                       ) : (
-                        <ProjectImage
-                          project={projectToEdit ?? { id: "", name: "", imageVersion: null, isPublic: true }}
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                          fromFirestore
-                        />
+                        <AdminProjectImage project={projectToEdit ?? { id: "", name: "", imageVersion: null }} />
                       )}
                       <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                          <Button type="button" variant="secondary" asChild>

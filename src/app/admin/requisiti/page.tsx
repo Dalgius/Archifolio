@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ProjectForm } from "@/components/project-form";
+import { ProjectForm } from "@/components/project-form-lazy";
 import { CategorySummary } from "@/components/tender/category-summary";
 import { CertificateDialog } from "@/components/tender/certificate-dialog";
 import { CertificateList } from "@/components/tender/certificate-list";

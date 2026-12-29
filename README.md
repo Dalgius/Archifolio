@@ -51,12 +51,15 @@ I calcoli sono in `src/lib/tender.ts`, il catalogo delle categorie e i gradi di 
 Le immagini non stanno nei documenti `projects` ma nella collezione `projectImages` (stesso id del
 progetto), così l'elenco dei progetti resta leggero. Il sito pubblico le serve da
 `/images/<id>/<versione>` con cache permanente (la versione cambia a ogni nuovo caricamento).
+Per le card dell'admin c'è una miniatura in `projectImages/<id>_thumb`, creata al caricamento dell'immagine
+(o alla prima visualizzazione in `/admin`, per le immagini già presenti).
 I documenti nel vecchio formato (campo `image`) vengono convertiti automaticamente al primo accesso in `/admin`.
 
 ## Sito pubblico e Google
 
 Home e pagine dei progetti sono generate sul server (titolo, descrizione e anteprima per i social)
-e rigenerate al massimo ogni 60 secondi: le modifiche fatte in admin compaiono entro un minuto.
+e tenute in cache. A ogni salvataggio l'admin chiama `/api/revalidate`, che le fa rigenerare subito; se la chiamata
+non riesce, o se i dati vengono modificati dalla Firebase Console, la cache scade comunque dopo 10 minuti.
 `/sitemap.xml` e `/robots.txt` sono generati automaticamente. Per usare un dominio personalizzato
 negli URL della sitemap e delle anteprime imposta `NEXT_PUBLIC_SITE_URL` (es. `https://www.gdastudio.it`);
 altrimenti viene usato l'indirizzo Netlify.

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "./ui/button";
-import { ProjectImage } from "./project-image";
+import { AdminProjectImage } from "./admin-project-image";
 
 
 interface ProjectCardProps {
@@ -24,22 +24,16 @@ interface ProjectCardProps {
   onEdit?: (project: Project) => void;
   onDelete?: (project: Project) => void;
   onToggleVisibility?: (project: Project) => void;
-  priority?: boolean;
 }
 
-export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility, priority = false }: ProjectCardProps) {
+export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: ProjectCardProps) {
   const startDateFormatted = format(parseISO(project.startDate), 'dd/MM/yyyy');
   const amountFormatted = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(project.amount);
 
   return (
     <Card className="relative overflow-hidden hover:shadow-md focus-within:ring-2 focus-within:ring-ring transition-all duration-300 ease-in-out h-full flex flex-col group">
       <div className="relative h-32">
-        <ProjectImage
-          project={project}
-          sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 17vw"
-          priority={priority}
-          fromFirestore
-        />
+        <AdminProjectImage project={project} thumbnail />
         {!project.isPublic && (
           <Badge variant="secondary" className="absolute top-2 left-2 gap-1 bg-black/60 text-white hover:bg-black/60">
             <EyeOff className="h-3 w-3" />
