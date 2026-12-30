@@ -95,6 +95,28 @@ interface ProjectFormProps {
   onClose: () => void;
 }
 
+const FIRST_YEAR = 1970;
+const YEARS_AHEAD = 10;
+
+/** Month and year dropdowns, opened on the current value and always including its year. */
+function calendarProps(value?: Date) {
+  const lastYear = new Date().getFullYear() + YEARS_AHEAD;
+  const year = value?.getFullYear() || lastYear;
+  return {
+    locale: it,
+    captionLayout: "dropdown-buttons" as const,
+    defaultMonth: value,
+    fromYear: Math.min(FIRST_YEAR, year),
+    toYear: Math.max(lastYear, year),
+    labels: {
+      labelMonthDropdown: () => "Mese",
+      labelYearDropdown: () => "Anno",
+      labelPrevious: () => "Mese precedente",
+      labelNext: () => "Mese successivo",
+    },
+  };
+}
+
 export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typologySuggestions = [], onClose }: ProjectFormProps) {
   const { toast } = useToast();
   const [isCompressing, setIsCompressing] = React.useState(false);
@@ -331,7 +353,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
                       selected={field.value}
                       onSelect={field.onChange}
                       initialFocus
-                      locale={it}
+                      {...calendarProps(field.value)}
                     />
                   </PopoverContent>
                 </Popover>
@@ -371,7 +393,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
                       selected={field.value}
                       onSelect={field.onChange}
                       initialFocus
-                      locale={it}
+                      {...calendarProps(field.value)}
                     />
                   </PopoverContent>
                 </Popover>
