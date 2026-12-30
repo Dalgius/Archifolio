@@ -4,7 +4,7 @@
 import { Eye, EyeOff, MoreVertical, Trash2 } from "lucide-react";
 import type { Project } from "@/types";
 import { format, parseISO } from 'date-fns';
-import { formatExactAmount } from '@/lib/project-format';
+import { formatExactAmount, formatShortDate } from '@/lib/project-format';
 import {
   Card,
   CardContent,
@@ -29,6 +29,8 @@ interface ProjectCardProps {
 
 export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: ProjectCardProps) {
   const startDateFormatted = format(parseISO(project.startDate), 'dd/MM/yyyy');
+  // Only completed projects have a real end date.
+  const endDateFormatted = project.status === "Completato" ? formatShortDate(project.endDate) : "";
 
   return (
     <Card className="relative overflow-hidden hover:shadow-md focus-within:ring-2 focus-within:ring-ring transition-all duration-300 ease-in-out h-full flex flex-col group">
@@ -80,7 +82,12 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: P
           <p className="text-sm font-semibold text-muted-foreground mb-2">{project.location}</p>
           <div className="space-y-1 text-xs text-muted-foreground/80 flex-grow mt-auto">
               <p><strong className="font-medium text-muted-foreground">Committente:</strong> {project.client}</p>
-              <p><strong className="font-medium text-muted-foreground">Inizio:</strong> {startDateFormatted}</p>
+              <p className="flex flex-wrap gap-x-3">
+                <span><strong className="font-medium text-muted-foreground">Inizio:</strong> {startDateFormatted}</span>
+                {endDateFormatted && (
+                  <span><strong className="font-medium text-muted-foreground">Fine:</strong> {endDateFormatted}</span>
+                )}
+              </p>
               <p><strong className="font-medium text-muted-foreground">Costo complessivo:</strong> {formatExactAmount(project.amount)}</p>
               <p><strong className="font-medium text-muted-foreground">Importo lavori:</strong> {project.worksAmount ? formatExactAmount(project.worksAmount) : "da indicare"}</p>
               <p><strong className="font-medium text-muted-foreground">Prestazione:</strong> {project.service}</p>
