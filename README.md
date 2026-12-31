@@ -41,10 +41,16 @@ suo importo; contano nei requisiti solo i progetti completati.
 
 I certificati stanno nella collezione `certificates` (stesso id del progetto), leggibile solo dall'admin:
 **dopo l'aggiornamento vanno pubblicate le nuove `firestore.rules`** (vedi sopra, punto 4).
-Il file del certificato non viene caricato: si salva un link (es. Google Drive).
+Il certificato si compila nella scheda del progetto, sezione "Certificato" (solo progetti completati); in
+`/admin/requisiti` se ne vede il riepilogo. Il file non viene caricato: si salva un link (es. Google Drive).
 
 I calcoli sono in `src/lib/tender.ts`, il catalogo delle categorie e i gradi di complessità in
 `src/lib/work-categories.ts`; i test si eseguono con `npm test`.
+
+## Preferiti
+
+La stella sulle card di `/admin` mette il progetto in testa all'elenco (campo `isFavorite`). Vale solo per l'area admin:
+il sito pubblico e il PDF mantengono il loro ordine.
 
 ## Immagini
 

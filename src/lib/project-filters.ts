@@ -43,4 +43,8 @@ export function sortProjects(projects: Project[], sort: ProjectSort) {
   }
 }
 
+// Favourites on top, both groups in the order received.
+export const favoritesFirst = (projects: Project[]) =>
+  [...projects.filter(({ isFavorite }) => isFavorite), ...projects.filter(({ isFavorite }) => !isFavorite)];
+
 export const projectYear = (project: Project) => Number(project.startDate.slice(0, 4)) || null;

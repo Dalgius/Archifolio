@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Certificate, Project } from '@/types';
 import {
-  evaluateTender, incompleteReasons, parseAmount, pendingCertificates, projectShares, serviceKinds, summarizeByCategory,
+  evaluateTender, incompleteReasons, isCertificateIncomplete, parseAmount, pendingCertificates, projectShares, serviceKinds, summarizeByCategory,
   tenderPeriodStart, toCsv,
 } from './tender';
 import { NO_CATEGORY, TO_SPLIT, hasEquivalentComplexity, normalizeCategory } from './work-categories';
@@ -87,6 +87,13 @@ test('summarizeByCategory counts only completed works, and finds missing certifi
     ],
   );
   assert.deepEqual(pendingCertificates(projects, certificates).map((p) => p.id), ['b', 'a']);
+});
+
+test('isCertificateIncomplete: obtained, but a category is missing', () => {
+  const mixed = project({ categories: [{ code: 'E.22', amount: 100 }, { code: 'S.04', amount: 50 }] });
+  assert.equal(isCertificateIncomplete(mixed, obtained([{ code: 'E.22', amount: 100 }])), true);
+  assert.equal(isCertificateIncomplete(mixed, obtained([{ code: 'E.22', amount: 100 }, { code: 'S.04', amount: 50 }])), false);
+  assert.equal(isCertificateIncomplete(mixed, undefined), false);
 });
 
 test('incompleteReasons', () => {

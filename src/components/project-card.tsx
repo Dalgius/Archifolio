@@ -1,8 +1,8 @@
 
 "use client";
 
-import { Eye, EyeOff, MoreVertical, Trash2 } from "lucide-react";
-import type { Project } from "@/types";
+import { Eye, EyeOff, MoreVertical, Star, Trash2 } from "lucide-react";
+import type { Certificate, Project } from "@/types";
 import { format, parseISO } from 'date-fns';
 import { formatExactAmount, formatShortDate } from '@/lib/project-format';
 import {
@@ -18,16 +18,22 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "./ui/button";
 import { AdminProjectImage } from "./admin-project-image";
+import { CertificateStatusLabel } from "./tender/certificate-status";
+import { isCertificateIncomplete } from "@/lib/tender";
+import { cn } from "@/lib/utils";
 
 
 interface ProjectCardProps {
   project: Project;
+  // undefined: none saved; null: not available (loading or error).
+  certificate: Certificate | undefined | null;
   onEdit?: (project: Project) => void;
   onDelete?: (project: Project) => void;
   onToggleVisibility?: (project: Project) => void;
+  onToggleFavorite?: (project: Project) => void;
 }
 
-export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: ProjectCardProps) {
+export function ProjectCard({ project, certificate, onEdit, onDelete, onToggleVisibility, onToggleFavorite }: ProjectCardProps) {
   const startDateFormatted = format(parseISO(project.startDate), 'dd/MM/yyyy');
   // Only completed projects have a real end date.
   const endDateFormatted = project.status === "Completato" ? formatShortDate(project.endDate) : "";
@@ -65,6 +71,19 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: P
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {onToggleFavorite && (
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-pressed={Boolean(project.isFavorite)}
+            title={project.isFavorite ? "Togli dai preferiti" : "Aggiungi ai preferiti"}
+            onClick={() => onToggleFavorite(project)}
+            className="absolute bottom-2 right-2 z-10 h-8 w-8 bg-black/50 text-white hover:bg-black/75"
+          >
+            <Star className={cn("h-4 w-4", project.isFavorite && "fill-amber-400 text-amber-400")} />
+            <span className="sr-only">Preferito: {project.name}</span>
+          </Button>
+        )}
       </div>
       <CardContent className="p-3 flex-grow flex flex-col">
           <h3 className="text-xs font-bold leading-tight mb-1">
@@ -92,6 +111,15 @@ export function ProjectCard({ project, onEdit, onDelete, onToggleVisibility }: P
               <p><strong className="font-medium text-muted-foreground">Importo lavori:</strong> {project.worksAmount ? formatExactAmount(project.worksAmount) : "da indicare"}</p>
               <p><strong className="font-medium text-muted-foreground">Prestazione:</strong> {project.service}</p>
               <p><strong className="font-medium text-muted-foreground">Categorie:</strong> {project.category || "–"}</p>
+              {project.status === "Completato" && certificate !== null && (
+                <p className="flex flex-wrap items-center gap-x-1">
+                  <strong className="font-medium text-muted-foreground">Certificato:</strong>
+                  <CertificateStatusLabel
+                    status={certificate?.status ?? "mancante"}
+                    isPartial={isCertificateIncomplete(project, certificate)}
+                  />
+                </p>
+              )}
           </div>
       </CardContent>
     </Card>

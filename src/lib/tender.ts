@@ -13,7 +13,7 @@ export function parseAmount(value: unknown): number {
   return Number(isItalian ? text.replace(/\./g, '').replace(',', '.') : text);
 }
 
-function mergeByCode(amounts: CategoryAmount[]): CategoryAmount[] {
+export function mergeByCode(amounts: CategoryAmount[]): CategoryAmount[] {
   const merged = new Map<string, number>();
   for (const { code, amount } of amounts) {
     const key = normalizeCategory(code);
@@ -40,6 +40,13 @@ const certifiedShare = (certificate: Certificate | undefined, code: string) =>
 // A certificate that doesn't mention a category doesn't prove it.
 const lacksCertificate = (certificate: Certificate | undefined, share: CategoryAmount) =>
   certificate?.status !== 'ottenuto' || (share.amount > 0 && certifiedShare(certificate, share.code) <= 0);
+
+const lacksFullCertificate = (project: Project, certificate: Certificate | undefined) =>
+  projectShares(project).some((share) => lacksCertificate(certificate, share));
+
+// Obtained, but some category of the project is not certified.
+export const isCertificateIncomplete = (project: Project, certificate: Certificate | undefined) =>
+  certificate?.status === 'ottenuto' && lacksFullCertificate(project, certificate);
 
 export interface CategoryEntry {
   project: Project;
@@ -84,7 +91,7 @@ export function summarizeByCategory(projects: Project[], certificates: Certifica
 export const pendingCertificates = (projects: Project[], certificates: Certificates) =>
   projects
     .filter((project) => project.status === 'Completato'
-      && projectShares(project).some((share) => lacksCertificate(certificates.get(project.id), share)))
+      && lacksFullCertificate(project, certificates.get(project.id)))
     .sort(byWorksAmountDesc);
 
 // Why a completed or ongoing project can't be used properly for the requirements.
