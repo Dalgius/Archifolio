@@ -11,8 +11,9 @@ import Image from "next/image";
 import imageCompression from "browser-image-compression";
 
 import { cn } from "@/lib/utils";
-import type { Project, ProjectFields } from "@/types";
-import { parseAmount } from "@/lib/tender";
+import type { Certificate, Project, ProjectFields } from "@/types";
+import { readDraft, toDraft, type CertificateDraft } from "@/lib/certificate-draft";
+import { mergeByCode, parseAmount, type Certificates } from "@/lib/tender";
 import { WORK_CATEGORIES } from "@/lib/work-categories";
 import { formatExactAmount } from "@/lib/project-format";
 import { useToast } from "@/hooks/use-toast";
@@ -42,8 +43,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminProjectImage } from "@/components/admin-project-image";
+import { CertificateFields } from "@/components/tender/certificate-fields";
 
 const amountSchema = z.preprocess(
   parseAmount,
@@ -86,11 +89,17 @@ const amountText = (value: number | string) => typeof value === "number" ? Strin
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
+export type ProjectFormSection = "dati" | "certificato";
+
 interface ProjectFormProps {
   // newImage is the compressed data URL of a newly uploaded image, or null to keep the current one.
-  onAddProject: (fields: ProjectFields, newImage: string | null) => Promise<void>;
-  onUpdateProject: (id: string, fields: ProjectFields, newImage: string | null) => Promise<void>;
+  // certificate is null when it was not edited.
+  onAddProject: (fields: ProjectFields, newImage: string | null, certificate: Certificate | null) => Promise<void>;
+  onUpdateProject: (id: string, fields: ProjectFields, newImage: string | null, certificate: Certificate | null) => Promise<void>;
   projectToEdit?: Project | null;
+  // null while loading or after an error: the certificate can't be edited, or it would overwrite the saved one.
+  certificates: Certificates | null;
+  initialSection?: ProjectFormSection;
   typologySuggestions?: string[];
   onClose: () => void;
 }
@@ -117,11 +126,15 @@ function calendarProps(value?: Date) {
   };
 }
 
-export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typologySuggestions = [], onClose }: ProjectFormProps) {
+export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, certificates, initialSection = "dati", typologySuggestions = [], onClose }: ProjectFormProps) {
   const { toast } = useToast();
   const [isCompressing, setIsCompressing] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [newImage, setNewImage] = React.useState<string | null>(null);
+  const [section, setSection] = React.useState(initialSection);
+  // null until the user changes something.
+  const [certificateDraft, setCertificateDraft] = React.useState<CertificateDraft | null>(null);
+  const [certificateError, setCertificateError] = React.useState("");
 
   const needsWorksAmount = projectToEdit != null && projectToEdit.worksAmount === undefined;
 
@@ -164,7 +177,9 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
     name: "works",
   });
   const categoryRows = useFieldArray({ control: form.control, name: "categories" });
-  const worksAmount = sumAmounts(form.watch("categories"));
+  const categories = form.watch("categories");
+  const worksAmount = sumAmounts(categories);
+  const shares = mergeByCode(categories.map(({ code, amount }) => ({ code, amount: parseAmount(amount) || 0 })));
 
   const status = form.watch("status");
 
@@ -218,6 +233,18 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
 
 
   const onSubmit = async (data: ProjectFormValues) => {
+    let certificate: Certificate | null = null;
+    // A project that is no longer completed has no certificate section: nothing to save.
+    if (certificateDraft && data.status === "Completato") {
+      const result = readDraft(certificateDraft, mergeByCode(data.categories));
+      if ("error" in result) {
+        setCertificateError(result.error);
+        setSection("certificato");
+        return;
+      }
+      certificate = result.certificate;
+    }
+
     setIsSubmitting(true);
     const fields: ProjectFields = {
       ...data,
@@ -230,10 +257,10 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
 
     try {
       if (projectToEdit) {
-        await onUpdateProject(projectToEdit.id, fields, newImage);
+        await onUpdateProject(projectToEdit.id, fields, newImage, certificate);
         toast({ title: "Progetto aggiornato con successo!" });
       } else {
-        await onAddProject(fields, newImage);
+        await onAddProject(fields, newImage, certificate);
         toast({ title: "Progetto aggiunto con successo!" });
       }
       onClose();
@@ -246,7 +273,14 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
   
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4 max-h-[80vh] overflow-y-auto px-4">
+      <form onSubmit={form.handleSubmit(onSubmit, () => setSection("dati"))}>
+      <Tabs value={section} onValueChange={(value) => setSection(value as ProjectFormSection)}>
+        <TabsList className="mx-4">
+          <TabsTrigger value="dati">Dati</TabsTrigger>
+          <TabsTrigger value="certificato">Certificato</TabsTrigger>
+        </TabsList>
+        {/* Both sections stay mounted: they are saved together. */}
+        <TabsContent value="dati" forceMount className="max-h-[60vh] space-y-6 overflow-y-auto px-4 py-2 data-[state=inactive]:hidden">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6">
             <div className="md:col-span-2 space-y-6">
                 <FormField
@@ -658,12 +692,35 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, typo
             </FormItem>
           )}
         />
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
+        </TabsContent>
+        <TabsContent value="certificato" forceMount className="max-h-[60vh] overflow-y-auto px-4 py-2 data-[state=inactive]:hidden">
+          {status !== "Completato" ? (
+            <p className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+              Il certificato si registra quando l&apos;avanzamento del progetto è &quot;Completato&quot;.
+            </p>
+          ) : certificates === null ? (
+            <p className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+              Certificati non disponibili: ricarica la pagina o verifica le regole Firestore.
+            </p>
+          ) : (
+            <CertificateFields
+              draft={certificateDraft ?? toDraft(projectToEdit ? certificates.get(projectToEdit.id) : undefined)}
+              shares={shares}
+              error={certificateError}
+              onChange={(draft) => {
+                setCertificateError("");
+                setCertificateDraft(draft);
+              }}
+            />
+          )}
+        </TabsContent>
+        <div className="flex flex-col-reverse px-4 pt-4 sm:flex-row sm:justify-end sm:space-x-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Annulla
           </Button>
           <Button type="submit" disabled={isCompressing || isSubmitting}>{isSubmitting ? 'Salvataggio...' : projectToEdit ? 'Aggiorna Progetto' : 'Aggiungi Progetto'}</Button>
         </div>
+      </Tabs>
       </form>
     </Form>
   );

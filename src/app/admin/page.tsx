@@ -26,7 +26,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import type { Project, ProjectFields, ProjectStatus } from "@/types";
+import type { Certificate, Project, ProjectFields, ProjectStatus } from "@/types";
+import { useCertificates } from "@/hooks/use-certificates";
 import { useProjects } from "@/hooks/use-projects";
 import { useToast } from "@/hooks/use-toast";
 import { ProjectCard } from "@/components/project-card";
@@ -35,13 +36,16 @@ import { PdfExportDialog } from "@/components/pdf-export-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { refreshPublicSite } from "@/lib/refresh-public-site";
 import {
-  PROJECT_SORT_LABELS, PROJECT_STATUSES, matchesSearch, sortProjects, type ProjectSort,
+  PROJECT_SORT_LABELS, PROJECT_STATUSES, favoritesFirst, matchesSearch, sortProjects, type ProjectSort,
 } from "@/lib/project-filters";
+import type { Certificates } from "@/lib/tender";
 
 const ADMIN_SORTS: ProjectSort[] = ['date-desc', 'date-asc', 'amount-desc', 'name-asc'];
 
 export default function AdminPage() {
-  const { projects, addProject, updateProject, setProjectVisibility, deleteProject, isInitialized } = useProjects();
+  const { projects, addProject, updateProject, setProjectVisibility, setProjectFavorite, deleteProject, isInitialized } = useProjects();
+  const { certificates: allCertificates, isInitialized: certificatesReady, error: certificatesError } = useCertificates();
+  const certificates = certificatesReady && !certificatesError ? allCertificates : null;
   const { toast } = useToast();
   const [projectFormOpen, setProjectFormOpen] = React.useState(false);
   const [pdfExportOpen, setPdfExportOpen] = React.useState(false);
@@ -51,8 +55,8 @@ export default function AdminPage() {
   const [search, setSearch] = React.useState("");
   const [sort, setSort] = React.useState<ProjectSort>('date-desc');
 
-  const handleAddProject = async (fields: ProjectFields, newImage: string | null) => {
-    await addProject(fields, newImage);
+  const handleAddProject = async (fields: ProjectFields, newImage: string | null, certificate: Certificate | null) => {
+    await addProject(fields, newImage, certificate);
     setProjectFormOpen(false);
   };
 
@@ -61,8 +65,8 @@ export default function AdminPage() {
     setProjectFormOpen(true);
   };
   
-  const handleUpdateProject = async (id: string, fields: ProjectFields, newImage: string | null) => {
-    await updateProject(id, fields, newImage);
+  const handleUpdateProject = async (id: string, fields: ProjectFields, newImage: string | null, certificate: Certificate | null) => {
+    await updateProject(id, fields, newImage, certificate);
     setEditingProject(null);
     setProjectFormOpen(false);
   }
@@ -93,6 +97,11 @@ export default function AdminPage() {
     }
   };
 
+  const handleToggleFavorite = (project: Project) => {
+    // Error toast is shown by the useProjects hook
+    setProjectFavorite(project.id, !project.isFavorite).catch(() => {});
+  };
+
   const [isSeeding, setIsSeeding] = React.useState(false);
   const handleSeed = async () => {
     setIsSeeding(true);
@@ -114,7 +123,7 @@ export default function AdminPage() {
   );
 
   const visibleProjects = React.useMemo(
-    () => sortProjects(projects.filter((project) => matchesSearch(project, search)), sort),
+    () => favoritesFirst(sortProjects(projects.filter((project) => matchesSearch(project, search)), sort)),
     [projects, search, sort]
   );
 
@@ -124,6 +133,8 @@ export default function AdminPage() {
   };
 
   const gridProps = {
+    certificates,
+    onToggleFavorite: handleToggleFavorite,
     onEdit: handleEditProject,
     onDelete: handleDeleteInitiated,
     onToggleVisibility: handleToggleVisibility,
@@ -197,6 +208,7 @@ export default function AdminPage() {
                 onAddProject={handleAddProject}
                 onUpdateProject={handleUpdateProject}
                 projectToEdit={editingProject}
+                certificates={certificates}
                 typologySuggestions={typologySuggestions}
                 onClose={() => setProjectFormOpen(false)}
               />
@@ -282,13 +294,15 @@ export default function AdminPage() {
 
 interface ProjectGridProps {
   projects: Project[];
+  certificates: Certificates | null;
   onEdit: (project: Project) => void;
   onDelete: (project: Project) => void;
   onToggleVisibility: (project: Project) => void;
+  onToggleFavorite: (project: Project) => void;
   emptyMessage: string;
 }
 
-function ProjectGrid({ projects, onEdit, onDelete, onToggleVisibility, emptyMessage }: ProjectGridProps) {
+function ProjectGrid({ projects, certificates, onEdit, onDelete, onToggleVisibility, onToggleFavorite, emptyMessage }: ProjectGridProps) {
   if (projects.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4 text-center border-2 border-dashed rounded-lg">
@@ -303,7 +317,15 @@ function ProjectGrid({ projects, onEdit, onDelete, onToggleVisibility, emptyMess
   return (
     <div className="grid grid-cols-2 gap-4 mt-6 md:grid-cols-4 lg:grid-cols-6">
       {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} onEdit={onEdit} onDelete={onDelete} onToggleVisibility={onToggleVisibility} />
+        <ProjectCard
+          key={project.id}
+          project={project}
+          certificate={certificates && certificates.get(project.id)}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onToggleVisibility={onToggleVisibility}
+          onToggleFavorite={onToggleFavorite}
+        />
       ))}
     </div>
   );

@@ -30,10 +30,11 @@ export interface Project {
   works: string[]; // Lavori
   description: string; // Note / Descrizione
   isPublic: boolean;
+  isFavorite?: boolean; // Admin only: shown first in "Gestisci Portfolio"
 }
 
-// Project fields edited in the form (the image is saved separately).
-export type ProjectFields = Omit<Project, 'id' | 'imageVersion'>;
+// Project fields edited in the form (the image and the favourite star are saved separately).
+export type ProjectFields = Omit<Project, 'id' | 'imageVersion' | 'isFavorite'>;
 
 export type CertificateStatus = "mancante" | "richiesto" | "ottenuto";
 

@@ -12,13 +12,14 @@ import { CertificateStatusLabel } from "./certificate-status";
 interface CertificateListProps {
   projects: Project[];
   certificates: Certificates;
-  onEdit: (project: Project) => void;
+  onOpen: (project: Project) => void;
 }
 
 const ORDER: Record<CertificateStatus, number> = { mancante: 0, richiesto: 1, ottenuto: 2 };
 
-// Completed projects: certificates to ask for first, the largest amounts on top.
-export function CertificateList({ projects, certificates, onEdit }: CertificateListProps) {
+// Read-only recap of the completed projects: certificates to ask for first, the largest amounts on top.
+// Certificates are edited in the project form.
+export function CertificateList({ projects, certificates, onOpen }: CertificateListProps) {
   const { rows, pending } = React.useMemo(() => {
     const pending = new Set(pendingCertificates(projects, certificates).map((project) => project.id));
     const order = (project: Project) =>
@@ -70,7 +71,9 @@ export function CertificateList({ projects, certificates, onEdit }: CertificateL
                         </a>
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => onEdit(project)}>Aggiorna</Button>
+                    <Button variant="ghost" size="sm" onClick={() => onOpen(project)}>
+                      Apri scheda<span className="sr-only"> di {project.name}</span>
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>

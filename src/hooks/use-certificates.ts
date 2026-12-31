@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import type { Certificate } from '@/types';
 import { db } from '@/lib/firebase';
 
@@ -10,6 +10,7 @@ export const CERTIFICATES_COLLECTION = 'certificates';
 export type CertificatesError = 'permission' | 'connection';
 
 // Admin hook: certificates by project id. Private collection, see firestore.rules.
+// They are saved together with the project: see useProjects().
 export function useCertificates() {
   const [certificates, setCertificates] = React.useState<ReadonlyMap<string, Certificate>>(new Map());
   const [isInitialized, setIsInitialized] = React.useState(false);
@@ -25,8 +26,5 @@ export function useCertificates() {
     setIsInitialized(true);
   }), []);
 
-  const saveCertificate = (projectId: string, certificate: Certificate) =>
-    setDoc(doc(db, CERTIFICATES_COLLECTION, projectId), certificate);
-
-  return { certificates, isInitialized, error, saveCertificate };
+  return { certificates, isInitialized, error };
 }

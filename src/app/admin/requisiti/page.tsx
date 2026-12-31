@@ -9,9 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { ProjectFormSection } from "@/components/project-form";
 import { ProjectForm } from "@/components/project-form-lazy";
 import { CategorySummary } from "@/components/tender/category-summary";
-import { CertificateDialog } from "@/components/tender/certificate-dialog";
 import { CertificateList } from "@/components/tender/certificate-list";
 import { TenderCheck } from "@/components/tender/tender-check";
 import { useCertificates } from "@/hooks/use-certificates";
@@ -31,14 +31,15 @@ const referenceYear = (project: Project) =>
 
 export default function TenderPage() {
   const { projects, addProject, updateProject, isInitialized } = useProjects();
-  const { certificates, isInitialized: certificatesReady, error, saveCertificate } = useCertificates();
+  const { certificates, isInitialized: certificatesReady, error } = useCertificates();
   const [tab, setTab] = React.useState("riepilogo");
   const [service, setService] = React.useState(ANY);
   const [classification, setClassification] = React.useState(ANY);
   const [yearFrom, setYearFrom] = React.useState(ANY);
   const [yearTo, setYearTo] = React.useState(ANY);
-  const [editingProject, setEditingProject] = React.useState<Project | null>(null);
-  const [certificateProject, setCertificateProject] = React.useState<Project | null>(null);
+  const [editing, setEditing] = React.useState<{ project: Project; section: ProjectFormSection } | null>(null);
+  const editProject = (project: Project) => setEditing({ project, section: "dati" });
+  const editCertificate = (project: Project) => setEditing({ project, section: "certificato" });
 
   const options = React.useMemo(() => ({
     classifications: Array.from(new Set(projects.map((p) => p.classification).filter(Boolean))).sort(),
@@ -152,8 +153,8 @@ export default function TenderPage() {
               rows={rows}
               projectCount={filtered.length}
               certificates={certificates}
-              onEditProject={setEditingProject}
-              onEditCertificate={setCertificateProject}
+              onEditProject={editProject}
+              onEditCertificate={editCertificate}
             />
             {incomplete.length > 0 && (
               <section className="rounded-lg border bg-card">
@@ -165,7 +166,7 @@ export default function TenderPage() {
                         <p className="font-medium">{project.name}</p>
                         <p className="text-muted-foreground">{reasons.join(", ")}</p>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => setEditingProject(project)}>Completa</Button>
+                      <Button variant="outline" size="sm" onClick={() => editProject(project)}>Completa</Button>
                     </li>
                   ))}
                 </ul>
@@ -173,7 +174,7 @@ export default function TenderPage() {
             )}
           </TabsContent>
           <TabsContent value="certificati">
-            <CertificateList projects={filtered} certificates={certificates} onEdit={setCertificateProject} />
+            <CertificateList projects={filtered} certificates={certificates} onOpen={editCertificate} />
           </TabsContent>
           {/* Kept mounted, so the requirements typed in are not lost when changing tab. */}
           <TabsContent value={TENDER_TAB} forceMount className="data-[state=inactive]:hidden">
@@ -182,33 +183,26 @@ export default function TenderPage() {
         </Tabs>
       </main>
 
-      <Dialog open={editingProject !== null} onOpenChange={(isOpen) => !isOpen && setEditingProject(null)}>
+      <Dialog open={editing !== null} onOpenChange={(isOpen) => !isOpen && setEditing(null)}>
         <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="font-headline">Modifica Progetto</DialogTitle>
-            <DialogDescription>Categorie e importi aggiornano subito i requisiti.</DialogDescription>
+            <DialogDescription>Categorie, importi e certificato aggiornano subito i requisiti.</DialogDescription>
           </DialogHeader>
-          {editingProject && (
+          {editing && (
             <ProjectForm
               onAddProject={addProject}
               onUpdateProject={updateProject}
-              projectToEdit={editingProject}
+              projectToEdit={editing.project}
+              certificates={error ? null : certificates}
+              initialSection={editing.section}
               typologySuggestions={options.typologies}
-              onClose={() => setEditingProject(null)}
+              onClose={() => setEditing(null)}
             />
           )}
         </DialogContent>
       </Dialog>
 
-      {certificateProject && (
-        <CertificateDialog
-          key={certificateProject.id}
-          project={certificateProject}
-          certificate={certificates.get(certificateProject.id)}
-          onSave={saveCertificate}
-          onClose={() => setCertificateProject(null)}
-        />
-      )}
     </div>
   );
 }

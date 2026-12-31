@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Certificate, Project } from '@/types';
 import {
-  evaluateTender, incompleteReasons, parseAmount, pendingCertificates, projectShares, serviceKinds, summarizeByCategory,
+  evaluateTender, incompleteReasons, isCertificateIncomplete, parseAmount, pendingCertificates, projectShares, serviceKinds, summarizeByCategory,
   tenderPeriodStart, toCsv,
 } from './tender';
 import { NO_CATEGORY, TO_SPLIT, hasEquivalentComplexity, normalizeCategory } from './work-categories';
@@ -89,6 +89,13 @@ test('summarizeByCategory counts only completed works, and finds missing certifi
   assert.deepEqual(pendingCertificates(projects, certificates).map((p) => p.id), ['b', 'a']);
 });
 
+test('isCertificateIncomplete: obtained, but a category is missing', () => {
+  const mixed = project({ categories: [{ code: 'E.22', amount: 100 }, { code: 'S.04', amount: 50 }] });
+  assert.equal(isCertificateIncomplete(mixed, obtained([{ code: 'E.22', amount: 100 }])), true);
+  assert.equal(isCertificateIncomplete(mixed, obtained([{ code: 'E.22', amount: 100 }, { code: 'S.04', amount: 50 }])), false);
+  assert.equal(isCertificateIncomplete(mixed, undefined), false);
+});
+
 test('incompleteReasons', () => {
   assert.deepEqual(incompleteReasons(project({})), []);
   assert.equal(incompleteReasons(project({ category: '', worksAmount: 0 })).length, 2);
@@ -129,6 +136,15 @@ test('evaluateTender: only the best services count for "servizi di punta", one p
   const [result] = evaluateTender(projects, new Map(), { ...tender, requirements: [{ code: 'E.20', total: 0, peak: 250 }] });
   assert.equal(result.exact.peak, 150);
   assert.equal(result.withHigher.peak, 250);
+});
+
+test('evaluateTender: with no "servizi di punta" required, their amount is ignored', () => {
+  const projects = [project({ id: 'a', worksAmount: 300 })];
+  const [result] = evaluateTender(projects, new Map(), {
+    ...tender, peakCount: 0, requirements: [{ code: 'E.22', total: 200, peak: 250 }],
+  });
+  assert.equal(result.outcome, 'coperto');
+  assert.equal(result.requirement.peak, 0);
 });
 
 test('evaluateTender: certified amounts only, and certified projects suggested first', () => {

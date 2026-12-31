@@ -6,7 +6,7 @@ import {
   collection, deleteDoc, deleteField, doc, onSnapshot, updateDoc, writeBatch,
   type QueryDocumentSnapshot, type WriteBatch,
 } from 'firebase/firestore';
-import type { Project, ProjectFields } from '@/types';
+import type { Certificate, Project, ProjectFields } from '@/types';
 import { db } from '@/lib/firebase';
 import { createThumbnail, projectImageRef, projectThumbnailRef } from '@/lib/project-images';
 import { refreshPublicSite } from '@/lib/refresh-public-site';
@@ -90,12 +90,12 @@ export function useProjects() {
 
   // The mutations below show an error toast and re-throw, so callers
   // don't report success or close their dialogs when a write fails.
-  const runWrite = async (write: () => Promise<void>, title: string, description: string) => {
+  const runWrite = async (write: () => Promise<void>, title: string, description: string, isPublicData = true) => {
     try {
       // The onSnapshot listener will update the UI.
       await write();
       // In the background: saving doesn't wait for the public pages.
-      refreshPublicSite();
+      if (isPublicData) refreshPublicSite();
     } catch (error) {
       console.error(`${title}:`, error);
       toast({ variant: "destructive", title, description });
@@ -104,17 +104,19 @@ export function useProjects() {
   };
 
   // `newImage` is a data URL when the user uploaded a new image, otherwise null.
-  const addProject = (fields: ProjectFields, newImage: string | null) =>
+  // `certificate` is null when it was not edited.
+  const addProject = (fields: ProjectFields, newImage: string | null, certificate: Certificate | null) =>
     runWrite(async () => {
       const projectRef = doc(collection(db, 'projects'));
       const batch = writeBatch(db);
       const imageVersion = newImage ? Date.now() : null;
       if (newImage && imageVersion) await setImage(batch, projectRef.id, newImage, imageVersion);
       batch.set(projectRef, { ...fields, imageVersion });
+      if (certificate) batch.set(doc(db, CERTIFICATES_COLLECTION, projectRef.id), certificate);
       await batch.commit();
     }, "Errore di salvataggio", "Impossibile aggiungere il nuovo progetto.");
 
-  const updateProject = (id: string, fields: ProjectFields, newImage: string | null) =>
+  const updateProject = (id: string, fields: ProjectFields, newImage: string | null, certificate: Certificate | null) =>
     runWrite(async () => {
       const batch = writeBatch(db);
       if (newImage) {
@@ -124,6 +126,7 @@ export function useProjects() {
       } else {
         batch.update(doc(db, 'projects', id), { ...fields });
       }
+      if (certificate) batch.set(doc(db, CERTIFICATES_COLLECTION, id), certificate);
       await batch.commit();
     }, "Errore di aggiornamento", "Impossibile aggiornare il progetto.");
 
@@ -131,6 +134,12 @@ export function useProjects() {
     runWrite(
       () => updateDoc(doc(db, 'projects', id), { isPublic }),
       "Errore di aggiornamento", "Impossibile cambiare la visibilità del progetto.",
+    );
+
+  const setProjectFavorite = (id: string, isFavorite: boolean) =>
+    runWrite(
+      () => updateDoc(doc(db, 'projects', id), { isFavorite }),
+      "Errore di aggiornamento", "Impossibile aggiornare i preferiti.", false,
     );
 
   const deleteProject = (projectId: string) =>
@@ -151,6 +160,7 @@ export function useProjects() {
     addProject,
     updateProject,
     setProjectVisibility,
+    setProjectFavorite,
     deleteProject,
   };
 }
