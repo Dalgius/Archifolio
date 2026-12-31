@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
-import { GDAStudioLogo } from '@/components/icons';
+import { StudioLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -48,7 +48,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-             <GDAStudioLogo className="w-20 h-20" />
+             <StudioLogo className="w-20 h-20" />
           </div>
           <CardTitle className="text-2xl font-headline">Accesso Area Riservata</CardTitle>
           <CardDescription>Inserisci le tue credenziali per gestire il portfolio.</CardDescription>

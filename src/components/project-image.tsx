@@ -2,7 +2,7 @@ import Image from 'next/image';
 import type { Project } from '@/types';
 import { cn } from '@/lib/utils';
 import { projectImageUrl } from '@/lib/project-image-url';
-import { GDAStudioLogo } from './icons';
+import { StudioLogo } from './icons';
 
 interface ProjectImageProps {
   project: Pick<Project, 'id' | 'name' | 'imageVersion'>;
@@ -14,7 +14,7 @@ interface ProjectImageProps {
 export function ImagePlaceholder({ className }: { className?: string }) {
   return (
     <div className={cn('absolute inset-0 flex items-center justify-center bg-muted', className)}>
-      <GDAStudioLogo className="w-1/4 max-w-16 opacity-20" />
+      <StudioLogo className="w-1/4 max-w-16 opacity-20" />
     </div>
   );
 }

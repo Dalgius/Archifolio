@@ -1,23 +1,37 @@
-export const GDAStudioLogo = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 362 362" {...props}>
-      <defs>
-        <style>
-          {`
-            .cls-1{fill:#36393e;}
-            .cls-2{font-size:84.78px;font-family:Lato-Regular, Lato;letter-spacing:-0.01em;}
-            .cls-2,.cls-3{fill:#d4d5d8;}
-            .cls-3{font-size:138.17px;font-family:Lato-Black, Lato;font-weight:800;letter-spacing:0.02em;}
-            .cls-4{letter-spacing:-0.01em;}
-            .cls-5{letter-spacing:0.02em;}
-          `}
-        </style>
-      </defs>
-      <rect className="cls-1" width="362" height="362"/>
-      <text className="cls-2" transform="translate(29 208.17)">STUDIO</text>
-      <text className="cls-3" transform="translate(29 130.71)">
-        G
-        <tspan className="cls-4" x="101.14" y="0">D</tspan>
-        <tspan className="cls-5" x="202.28" y="0">A</tspan>
+import { LOGO } from '@/lib/site';
+
+// Width available for each line of text.
+const LINE_WIDTH = 304;
+
+// Dark square with the studio initials and a caption, both taken from src/lib/site.ts.
+// Lines long enough to fill the width are fitted to it, whatever the letters and the font.
+export const StudioLogo = (props: React.SVGProps<SVGSVGElement>) => {
+  const initialsCount = Array.from(LOGO.initials).length;
+  const captionCount = Array.from(LOGO.caption).length;
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 362 362" fill="#d4d5d8" {...props}>
+      <rect fill="#36393e" width="362" height="362" />
+      <text
+        fontFamily="Lato-Black, Lato"
+        fontWeight={800}
+        fontSize={138.17 * Math.min(1, 3 / initialsCount)}
+        transform="translate(29 130.71)"
+        textLength={initialsCount >= 3 ? LINE_WIDTH : undefined}
+        lengthAdjust="spacingAndGlyphs"
+      >
+        {LOGO.initials}
+      </text>
+      <text
+        fontFamily="Lato-Regular, Lato"
+        fontSize={84.78 * Math.min(1, 6 / captionCount)}
+        letterSpacing="-0.01em"
+        transform="translate(29 208.17)"
+        textLength={captionCount > 6 ? LINE_WIDTH : undefined}
+        lengthAdjust="spacingAndGlyphs"
+      >
+        {LOGO.caption}
       </text>
     </svg>
-);
+  );
+};

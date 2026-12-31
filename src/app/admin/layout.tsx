@@ -4,7 +4,7 @@ import * as React from "react";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { LayoutGrid, ClipboardCheck, Globe, LogOut, Loader2 } from "lucide-react";
 import { signOut } from "firebase/auth";
-import { GDAStudioLogo } from "@/components/icons";
+import { StudioLogo } from "@/components/icons";
 import Link from "next/link";
 import { usePathname, useRouter } from 'next/navigation';
 import { getFirebaseAuth } from '@/lib/firebase';
@@ -56,7 +56,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2 p-2">
-            <GDAStudioLogo className="w-10 h-10" />
+            <StudioLogo className="w-10 h-10" />
           </div>
         </SidebarHeader>
         <SidebarContent>

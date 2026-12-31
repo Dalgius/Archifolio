@@ -318,7 +318,7 @@ export function ProjectForm({ onAddProject, onUpdateProject, projectToEdit, cert
                         <FormItem>
                             <FormLabel>Committente</FormLabel>
                             <FormControl>
-                            <Input placeholder="es. Diocesi di Isernia" {...field} />
+                            <Input placeholder="es. Comune di Roma" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>

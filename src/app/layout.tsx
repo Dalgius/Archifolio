@@ -2,9 +2,7 @@ import type {Metadata} from 'next';
 import { Inter, Inter_Tight } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
-import { SITE_NAME, SITE_URL } from '@/lib/site';
-
-const description = 'Portfolio dei progetti di architettura di GDAStudio.';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 // Display face for the public site's titles and numbers.
@@ -13,10 +11,10 @@ const interTight = Inter_Tight({ subsets: ['latin'], variable: '--font-inter-tig
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_NAME,
-  description,
+  description: SITE_DESCRIPTION,
   openGraph: {
     title: SITE_NAME,
-    description,
+    description: SITE_DESCRIPTION,
     siteName: SITE_NAME,
     locale: 'it_IT',
     type: 'website',
