@@ -76,12 +76,12 @@ export function CategorySummary({ rows, projectCount, certificates, onEditProjec
                   <TableCell className="whitespace-nowrap">
                     {row.missing > 0 ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <AlertTriangle className="h-4 w-4 text-amber-700" aria-hidden />
+                        <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden />
                         {row.missing === 1 ? "1 mancante" : `${row.missing} mancanti`}
                       </span>
                     ) : row.completed > 0 ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden />
+                        <CheckCircle2 className="h-4 w-4 text-green-600" aria-hidden />
                         Completi
                       </span>
                     ) : "–"}
