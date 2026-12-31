@@ -131,6 +131,15 @@ test('evaluateTender: only the best services count for "servizi di punta", one p
   assert.equal(result.withHigher.peak, 250);
 });
 
+test('evaluateTender: with no "servizi di punta" required, their amount is ignored', () => {
+  const projects = [project({ id: 'a', worksAmount: 300 })];
+  const [result] = evaluateTender(projects, new Map(), {
+    ...tender, peakCount: 0, requirements: [{ code: 'E.22', total: 200, peak: 250 }],
+  });
+  assert.equal(result.outcome, 'coperto');
+  assert.equal(result.requirement.peak, 0);
+});
+
 test('evaluateTender: certified amounts only, and certified projects suggested first', () => {
   const projects = [project({ id: 'a', worksAmount: 300 }), project({ id: 'b', worksAmount: 200 })];
   const certificates = new Map([['b', obtained([{ code: 'E.22', amount: 180 }])]]);

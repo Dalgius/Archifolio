@@ -27,9 +27,9 @@ const OUTCOMES = {
 } as const;
 
 // Empty or unreadable numbers fall back, within sensible limits.
-const toInteger = (text: string, fallback: number, max: number) => {
-  const value = Math.floor(Number(text));
-  return value >= 1 ? Math.min(value, max) : fallback;
+const toInteger = (text: string, fallback: number, max: number, min = 1) => {
+  const value = text.trim() ? Math.floor(Number(text)) : NaN;
+  return value >= min ? Math.min(value, max) : fallback;
 };
 
 export function TenderCheck({ projects, certificates }: TenderCheckProps) {
@@ -42,10 +42,11 @@ export function TenderCheck({ projects, certificates }: TenderCheckProps) {
   const updateRow = (index: number, patch: Partial<typeof EMPTY_ROW>) =>
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
-  const period = { date, years: toInteger(years, 10, 100), peakCount: toInteger(peakCount, 2, 20) };
+  const period = { date, years: toInteger(years, 10, 100), peakCount: toInteger(peakCount, 2, 20, 0) };
+  const hasPeaks = period.peakCount > 0;
   const isInvalid = (text: string) => !(parseAmount(text) >= 0);
-  const filled = rows.filter((row) => row.code.trim() && !isInvalid(row.total) && !isInvalid(row.peak)
-    && (parseAmount(row.total) > 0 || parseAmount(row.peak) > 0));
+  const filled = rows.filter((row) => row.code.trim() && !isInvalid(row.total) && (!hasPeaks || !isInvalid(row.peak))
+    && (parseAmount(row.total) > 0 || (hasPeaks && parseAmount(row.peak) > 0)));
   const results = date
     ? evaluateTender(projects, certificates, {
       ...period, onlyCertified,
@@ -67,7 +68,8 @@ export function TenderCheck({ projects, certificates }: TenderCheckProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="tender-peaks">Numero di servizi di punta</Label>
-            <Input id="tender-peaks" type="number" min={1} max={20} value={peakCount} onChange={(e) => setPeakCount(e.target.value)} />
+            <Input id="tender-peaks" type="number" min={0} max={20} value={peakCount} onChange={(e) => setPeakCount(e.target.value)} />
+            {!hasPeaks && <p className="text-xs text-muted-foreground">Nessun servizio di punta richiesto: conta solo l&apos;importo complessivo.</p>}
           </div>
         </div>
 
@@ -75,7 +77,7 @@ export function TenderCheck({ projects, certificates }: TenderCheckProps) {
           <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2 text-sm font-medium sm:grid">
             <span>Categoria richiesta</span>
             <span>Importo complessivo (€)</span>
-            <span>Servizi di punta, somma (€)</span>
+            <span className={cn(!hasPeaks && "text-muted-foreground")}>Servizi di punta, somma (€)</span>
           </div>
           {rows.map((row, index) => (
             <div key={index} className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem]">
@@ -85,8 +87,9 @@ export function TenderCheck({ projects, certificates }: TenderCheckProps) {
                 aria-invalid={isInvalid(row.total)} className={cn("text-right", isInvalid(row.total) && "border-destructive")}
                 value={row.total} onChange={(e) => updateRow(index, { total: e.target.value })} />
               <Input inputMode="decimal" placeholder="Servizi di punta" aria-label={`Servizi di punta ${index + 1}`}
-                aria-invalid={isInvalid(row.peak)} className={cn("text-right", isInvalid(row.peak) && "border-destructive")}
-                value={row.peak} onChange={(e) => updateRow(index, { peak: e.target.value })} />
+                disabled={!hasPeaks} aria-invalid={hasPeaks && isInvalid(row.peak)}
+                className={cn("text-right", hasPeaks && isInvalid(row.peak) && "border-destructive")}
+                value={hasPeaks ? row.peak : ""} onChange={(e) => updateRow(index, { peak: e.target.value })} />
               <Button variant="ghost" size="icon" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>
                 <Trash2 className="h-4 w-4 text-destructive" />
                 <span className="sr-only">Rimuovi requisito</span>

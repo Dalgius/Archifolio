@@ -124,7 +124,7 @@ export interface TenderQuery {
   requirements: TenderRequirement[];
   date: string; // "YYYY-MM-DD"
   years: number;
-  peakCount: number;
+  peakCount: number; // 0 = no "servizi di punta" required
   onlyCertified: boolean;
 }
 
@@ -163,7 +163,9 @@ export function evaluateTender(projects: Project[], certificates: Certificates, 
   const inPeriod = projects.filter(({ status, endDate }) =>
     status === 'Completato' && endDate >= from && endDate <= query.date);
 
-  return query.requirements.map((requirement) => {
+  return query.requirements.map((required) => {
+    // Tenders that ask for no "servizi di punta": an amount left in that field doesn't count.
+    const requirement = query.peakCount > 0 ? required : { ...required, peak: 0 };
     const code = normalizeCategory(requirement.code);
 
     // One service per project, with the works that match the accepted categories.
