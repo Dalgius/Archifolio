@@ -3,6 +3,8 @@
 Portfolio pubblico dei progetti di architettura con area admin per gestire i lavori ed esportare l'elenco in PDF.
 Next.js 15 + Firebase (Firestore e Authentication).
 
+Per usarlo con un altro studio (dati e sito separati) segui [docs/guida-nuovo-studio.md](docs/guida-nuovo-studio.md).
+
 ## Variabili d'ambiente
 
 Crea `.env.local` (già in `.gitignore`) con la configurazione web del progetto Firebase:
@@ -70,15 +72,15 @@ non riesce, o se i dati vengono modificati dalla Firebase Console, la cache scad
 negli URL della sitemap e delle anteprime imposta `NEXT_PUBLIC_SITE_URL` (es. `https://www.gdastudio.it`);
 altrimenti viene usato l'indirizzo Netlify.
 
-## Contatti dello studio
+## Dati dello studio
 
-Email, telefono, indirizzo e link mostrati nella sezione "Contatti" e nel footer del sito pubblico
-si modificano in `src/lib/site.ts` (oggetto `STUDIO`). Un campo vuoto (`''`) viene nascosto.
+Nome, descrizione, logo e contatti mostrati sul sito e nei PDF si modificano solo in `src/lib/site.ts`.
+Un campo vuoto (`''`) viene nascosto.
 
 ## Dati di esempio
 
-Se la collezione `projects` è vuota, in `/admin` compare il pulsante "Carica progetti di esempio"
-(dati in `src/lib/seed.ts`).
+Se la collezione `projects` è vuota, in `/admin` compare il pulsante "Carica progetti di esempio":
+tre progetti inventati (dati in `src/lib/seed.ts`).
 
 ## Build pubblica
 

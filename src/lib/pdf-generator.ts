@@ -1,6 +1,7 @@
 'use client';
 
 import { jsPDF } from "jspdf";
+import { LOGO, SITE_NAME } from './site';
 import { projectShares } from './tender';
 import type { Project } from "@/types";
 import { format, isValid, parseISO } from 'date-fns';
@@ -168,21 +169,27 @@ class PdfDocument {
 const PROJECTS_PER_PAGE_COMPLETO = 3;
 const PROJECTS_PER_PAGE_COMPATTO = 6;
 
+// Writes a line of the logo, shrinking the font when the text is wider than the space available.
+const drawLogoLine = (doc: jsPDF, text: string, x: number, y: number, fontSize: number, maxWidth: number) => {
+    doc.setFontSize(fontSize);
+    const width = doc.getTextWidth(text);
+    if (width > maxWidth) doc.setFontSize(fontSize * maxWidth / width);
+    doc.text(text, x, y);
+};
+
 // Logo, document title, generation date and number of projects on the first page.
 const addHeader = (pdf: PdfDocument, title: string, projectCount: number) => {
     const { doc, margin } = pdf;
     const logoSize = 18;
 
-    // Simplified GDAStudio logo: dark square with "GDA" / "STUDIO".
+    // Simplified version of the site logo (see components/icons.tsx).
     doc.setFillColor(54, 57, 62);
     doc.rect(margin, margin, logoSize, logoSize, 'F');
     doc.setTextColor(212, 213, 216);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
-    doc.text("GDA", margin + 1.8, margin + 8.5);
+    drawLogoLine(doc, LOGO.initials, margin + 1.8, margin + 8.5, 15, logoSize - 3.6);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    doc.text("STUDIO", margin + 1.8, margin + 13.5);
+    drawLogoLine(doc, LOGO.caption, margin + 1.8, margin + 13.5, 8.5, logoSize - 3.6);
 
     const textX = margin + logoSize + 6;
     doc.setTextColor(40);
@@ -193,7 +200,7 @@ const addHeader = (pdf: PdfDocument, title: string, projectCount: number) => {
     doc.setFontSize(9);
     doc.setTextColor(110);
     const count = projectCount === 1 ? "1 lavoro" : `${projectCount} lavori`;
-    doc.text(`GDAStudio · ${format(new Date(), 'd MMMM yyyy', { locale: it })} · ${count}`, textX, margin + 14);
+    doc.text(`${SITE_NAME} · ${format(new Date(), 'd MMMM yyyy', { locale: it })} · ${count}`, textX, margin + 14);
 
     const lineY = margin + logoSize + 4;
     doc.setDrawColor(200, 200, 200);
@@ -440,6 +447,6 @@ export async function generatePortfolioPDF(projects: Project[], layout: PdfLayou
         addSummary(pdfDoc, projects);
     }
 
-    pdfDoc.drawFooters(`GDAStudio — ${title}`);
-    pdfDoc.doc.save(`${fileNamePart(title) || 'Elenco-lavori'}-GDAStudio-${fileNamePart(layout)}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    pdfDoc.drawFooters(`${SITE_NAME} — ${title}`);
+    pdfDoc.doc.save(`${fileNamePart(title) || 'Elenco-lavori'}-${fileNamePart(SITE_NAME)}-${fileNamePart(layout)}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
 }
