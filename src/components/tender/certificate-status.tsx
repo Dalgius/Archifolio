@@ -3,15 +3,15 @@ import type { CertificateStatus } from "@/types";
 import { cn } from "@/lib/utils";
 
 const STATUS = {
-  mancante: { label: "Mancante", Icon: AlertTriangle, color: "text-amber-700" },
-  richiesto: { label: "Richiesto", Icon: Clock, color: "text-sky-700" },
-  ottenuto: { label: "Ottenuto", Icon: CheckCircle2, color: "text-emerald-700" },
+  mancante: { label: "Mancante", Icon: AlertTriangle, color: "text-red-600" },
+  richiesto: { label: "Richiesto", Icon: Clock, color: "text-yellow-500" },
+  ottenuto: { label: "Ottenuto", Icon: CheckCircle2, color: "text-green-600" },
 } satisfies Record<CertificateStatus, unknown>;
 
 // `isPartial`: obtained, but some category of the project is not certified.
 export function CertificateStatusLabel({ status, isPartial = false }: { status: CertificateStatus; isPartial?: boolean }) {
   const { label, Icon, color } = isPartial && status === "ottenuto"
-    ? { ...STATUS.mancante, label: "Incompleto" }
+    ? { label: "Incompleto", Icon: AlertTriangle, color: STATUS.richiesto.color }
     : STATUS[status];
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
