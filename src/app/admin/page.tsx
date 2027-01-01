@@ -30,7 +30,7 @@ import type { Certificate, Project, ProjectFields, ProjectStatus } from "@/types
 import { useCertificates } from "@/hooks/use-certificates";
 import { useProjects } from "@/hooks/use-projects";
 import { useToast } from "@/hooks/use-toast";
-import { BackupButton } from "@/components/backup-button";
+import { BackupMenu } from "@/components/backup-menu";
 import { ProjectCard } from "@/components/project-card";
 import { ProjectForm } from "@/components/project-form-lazy";
 import { PdfExportDialog } from "@/components/pdf-export-dialog";
@@ -173,7 +173,7 @@ export default function AdminPage() {
       <header className="flex flex-wrap items-center gap-3 justify-between p-4 border-b">
         <h2 className="text-2xl font-bold font-headline">Gestisci Portfolio</h2>
         <div className="flex gap-2">
-          {projects.length > 0 && <BackupButton />}
+          <BackupMenu hasProjects={projects.length > 0} />
           <Dialog open={pdfExportOpen} onOpenChange={setPdfExportOpen}>
             <Tooltip>
               <TooltipTrigger asChild>

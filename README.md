@@ -65,9 +65,14 @@ I documenti nel vecchio formato (campo `image`) vengono convertiti automaticamen
 
 ## Backup
 
-In `/admin` il pulsante con l'icona dell'archivio scarica un file ZIP con tutto il contenuto di Firestore: progetti
+In `/admin` il menu con l'icona dell'archivio scarica un file ZIP con tutto il contenuto di Firestore: progetti
 (anche privati), certificati e immagini. Un pallino arancione avvisa se l'ultimo backup da quel browser ha più di 30 giorni.
-Il formato è descritto in `src/lib/backup.ts`. Il ripristino automatico non è ancora previsto.
+
+"Ripristina da backup" confronta il file con i dati online e mostra un riepilogo prima di scrivere. Ricrea i progetti
+mancanti e, solo se richiesto, riporta alla versione del backup quelli modificati (prima scarica un backup della situazione
+attuale). I progetti aggiunti dopo il backup non vengono mai toccati.
+
+Il formato è descritto in `src/lib/backup.ts`, le regole del ripristino sono in `src/lib/restore.ts`.
 
 ## Sito pubblico e Google
 

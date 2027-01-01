@@ -1,12 +1,18 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import { format } from 'date-fns';
-import { Archive, Loader2 } from 'lucide-react';
+import { Archive, Download, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import { isBackupDue } from '@/lib/backup';
+
+const RestoreDialog = dynamic(() => import('./restore-dialog').then((module) => module.RestoreDialog), { ssr: false });
 
 // Remembered per browser; storage can be unavailable (private mode).
 const STORAGE_KEY = 'gdastudio.lastBackup';
@@ -22,17 +28,18 @@ const readLastBackup = () => {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// Downloads all the data in one file. A dot reminds to do it when the last backup is old.
-export function BackupButton() {
+// Downloads all the data in one file, or restores it. A dot reminds to do a backup when the last one is old.
+export function BackupMenu({ hasProjects }: { hasProjects: boolean }) {
   const { toast } = useToast();
   const [isRunning, setIsRunning] = React.useState(false);
+  const [restoreOpen, setRestoreOpen] = React.useState(false);
   const [lastBackup, setLastBackup] = React.useState<Date | null>(null);
   React.useEffect(() => setLastBackup(readLastBackup()), []);
 
-  const isDue = isBackupDue(lastBackup, new Date());
+  const isDue = hasProjects && isBackupDue(lastBackup, new Date());
   const lastLabel = lastBackup ? `Ultimo da questo browser: ${format(lastBackup, 'dd/MM/yyyy')}` : 'Mai eseguito da questo browser';
 
-  const handleClick = async () => {
+  const handleDownload = async () => {
     setIsRunning(true);
     try {
       const { downloadBackup } = await import('@/lib/download-backup');
@@ -67,18 +74,34 @@ export function BackupButton() {
   };
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="outline" size="icon" className="relative" onClick={handleClick} disabled={isRunning}>
-          {isRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
-          {isDue && !isRunning && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden />}
-          <span className="sr-only">Scarica backup. {lastLabel}</span>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>Scarica backup completo</p>
-        <p className="text-xs text-muted-foreground">{lastLabel}</p>
-      </TooltipContent>
-    </Tooltip>
+    <>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="relative" disabled={isRunning}>
+                {isRunning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+                {isDue && !isRunning && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden />}
+                <span className="sr-only">Backup{isDue && ' (da fare)'}</span>
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Backup</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{lastLabel}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleDownload} disabled={!hasProjects}>
+            <Download className="mr-2 h-4 w-4" />
+            Scarica backup completo
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setRestoreOpen(true)}>
+            <Upload className="mr-2 h-4 w-4" />
+            Ripristina da backup...
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {restoreOpen && <RestoreDialog onClose={() => setRestoreOpen(false)} />}
+    </>
   );
 }
