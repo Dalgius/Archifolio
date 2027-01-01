@@ -27,21 +27,23 @@ export interface BackupData {
 
 const README = `BACKUP DEL PORTFOLIO
 
-dati.json                  tutti i progetti e i certificati, completi: serve per un eventuale ripristino
+dati.json                  tutti i progetti e i certificati, completi: serve per "Ripristina da backup"
 immagini/                  le immagini dei progetti
 lavori-per-categoria.csv   riepilogo da aprire con Excel (un lavoro con più categorie ha più righe)
 
 Contiene anche i progetti privati e i dati dei certificati: conservalo in un luogo riservato.
+Per il ripristino usa il file ZIP così com'è, senza estrarlo o modificarlo.
 I file dei certificati non sono inclusi: nel portfolio è salvato solo il loro link.
 `;
 
-const EXTENSIONS: Record<string, string> = { jpeg: 'jpg', 'svg+xml': 'svg' };
+// Where the file extension differs from the image type.
+export const IMAGE_EXTENSIONS: Record<string, string> = { jpeg: 'jpg', 'svg+xml': 'svg' };
 
 function decodeImage(dataUrl: string) {
   const match = /^data:image\/([\w.+-]+);base64,(.+)$/.exec(dataUrl);
   if (!match) return null;
   return {
-    extension: EXTENSIONS[match[1]] ?? match[1],
+    extension: IMAGE_EXTENSIONS[match[1]] ?? match[1],
     bytes: Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0)),
   };
 }

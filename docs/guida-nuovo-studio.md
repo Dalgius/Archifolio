@@ -88,6 +88,10 @@ ripubblica il sito.
 
 ## Copia di sicurezza
 
-Il codice è su GitHub, i dati solo su Firestore. In `/admin` premi il pulsante con l'icona dell'archivio: scarica un file
-ZIP con tutti i progetti, i certificati e le immagini. Fallo almeno una volta al mese (un pallino arancione lo ricorda) e
-conserva il file anche fuori dal PC, in un luogo riservato: contiene pure i progetti privati.
+Il codice è su GitHub, i dati solo su Firestore. In `/admin` apri il menu con
+l'icona dell'archivio e scegli **Scarica backup completo**: ottieni un file ZIP con tutti i progetti, i certificati e le
+immagini. Fallo almeno una volta al mese (un pallino arancione lo ricorda) e conserva il file anche fuori dal PC, in un
+luogo riservato: contiene pure i progetti privati.
+
+Per recuperare un progetto cancellato scegli **Ripristina da backup** dallo stesso menu e seleziona il file ZIP, senza
+estrarlo. Prima di scrivere viene mostrato che cosa cambia.

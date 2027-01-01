@@ -9,7 +9,7 @@ import { SITE_NAME } from './site';
 const PARALLEL_IMAGES = 5;
 
 // Always from the server: a backup must not contain stale or partial data.
-async function readCollection(name: string): Promise<Documents> {
+export async function readCollection(name: string): Promise<Documents> {
   const snapshot = await getDocsFromServer(collection(db, name));
   return Object.fromEntries(snapshot.docs.map((d) => [d.id, d.data()]));
 }

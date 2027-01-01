@@ -4,11 +4,11 @@
 import * as React from 'react';
 import {
   collection, deleteDoc, deleteField, doc, onSnapshot, updateDoc, writeBatch,
-  type QueryDocumentSnapshot, type WriteBatch,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import type { Certificate, Project, ProjectFields } from '@/types';
 import { db } from '@/lib/firebase';
-import { createThumbnail, projectImageRef, projectThumbnailRef } from '@/lib/project-images';
+import { deleteImage, projectImageRef, setImage } from '@/lib/project-images';
 import { refreshPublicSite } from '@/lib/refresh-public-site';
 import { CERTIFICATES_COLLECTION } from './use-certificates';
 import { useToast } from './use-toast';
@@ -34,17 +34,6 @@ async function migrateLegacyImage(snapshot: QueryDocumentSnapshot) {
     batch.update(snapshot.ref, { image: deleteField(), imageVersion: null });
   }
   await batch.commit();
-}
-
-// Adds a new image and its thumbnail to a batch.
-async function setImage(batch: WriteBatch, projectId: string, data: string, version: number) {
-  batch.set(projectImageRef(projectId), { data });
-  try {
-    batch.set(projectThumbnailRef(projectId), { data: await createThumbnail(data), version });
-  } catch (error) {
-    // The admin cards create the missing thumbnail when they need it.
-    console.error('Error creating thumbnail:', error);
-  }
 }
 
 // Admin hook: manages all projects (public and private) and syncs them with Firestore.
@@ -146,8 +135,7 @@ export function useProjects() {
     runWrite(async () => {
       const batch = writeBatch(db);
       batch.delete(doc(db, 'projects', projectId));
-      batch.delete(projectImageRef(projectId));
-      batch.delete(projectThumbnailRef(projectId));
+      deleteImage(batch, projectId);
       await batch.commit();
       // Outside the batch: if the rules for certificates are not published yet, the project is still deleted.
       deleteDoc(doc(db, CERTIFICATES_COLLECTION, projectId))
