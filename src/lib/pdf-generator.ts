@@ -1,6 +1,7 @@
 'use client';
 
 import { jsPDF } from "jspdf";
+import { fileNamePart } from './file-name';
 import { LOGO, SITE_NAME } from './site';
 import { projectShares } from './tender';
 import type { Project } from "@/types";
@@ -402,9 +403,6 @@ export interface PdfOptions {
     // the generator doesn't depend on where images are stored.
     loadImageData: (project: Project) => Promise<string | null>;
 }
-
-const fileNamePart = (text: string) =>
-    text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
 
 export async function generatePortfolioPDF(projects: Project[], layout: PdfLayout, options: PdfOptions) {
     const pdfDoc = new PdfDocument();

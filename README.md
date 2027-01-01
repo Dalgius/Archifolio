@@ -63,6 +63,12 @@ Per le card dell'admin c'è una miniatura in `projectImages/<id>_thumb`, creata 
 (o alla prima visualizzazione in `/admin`, per le immagini già presenti).
 I documenti nel vecchio formato (campo `image`) vengono convertiti automaticamente al primo accesso in `/admin`.
 
+## Backup
+
+In `/admin` il pulsante con l'icona dell'archivio scarica un file ZIP con tutto il contenuto di Firestore: progetti
+(anche privati), certificati e immagini. Un pallino arancione avvisa se l'ultimo backup da quel browser ha più di 30 giorni.
+Il formato è descritto in `src/lib/backup.ts`. Il ripristino automatico non è ancora previsto.
+
 ## Sito pubblico e Google
 
 Home e pagine dei progetti sono generate sul server (titolo, descrizione e anteprima per i social)
